@@ -1,5 +1,7 @@
 # Śabdavidyā · སྒྲ་རིག་པ།
 
+**English** | [繁體中文](README.zh-Hant.md)
+
 **Offline-first philological workbench for Classical Tibetan, Sanskrit, and Pāli Buddhist texts** — runs locally on **Windows, macOS, and Linux (including ARM64 Chromebooks)** with **0 AI tokens by default** and an optional **Token-Saver Multi-Provider AI Assistant**.
 
 ---
