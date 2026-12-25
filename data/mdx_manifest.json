@@ -1,0 +1,394 @@
+[
+  {
+    "file": "藏汉大辞典.mdx",
+    "title": "藏漢大辭典",
+    "shard": "tibetan",
+    "category": "zh",
+    "convert_to_hant": true,
+    "harvest_verbs": true,
+    "index_fts": true,
+    "priority": 10,
+    "enabled": true
+  },
+  {
+    "file": "格西曲扎藏文辞典.mdx",
+    "title": "格西曲扎藏文辭典",
+    "shard": "tibetan",
+    "category": "zh",
+    "convert_to_hant": true,
+    "harvest_verbs": true,
+    "index_fts": true,
+    "priority": 20,
+    "enabled": true
+  },
+  {
+    "file": "对照因明词汇.mdx",
+    "title": "對照因明詞彙",
+    "shard": "tibetan",
+    "category": "zh",
+    "convert_to_hant": true,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 25,
+    "enabled": true
+  },
+  {
+    "file": "藏语-丁香帐.mdx",
+    "title": "丁香帳（古今詞語辨析）",
+    "shard": "tibetan",
+    "category": "zh",
+    "convert_to_hant": true,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 30,
+    "enabled": true
+  },
+  {
+    "file": "RangjungYeshe.mdx",
+    "title": "Rangjung Yeshe",
+    "shard": "tibetan",
+    "category": "en",
+    "convert_to_hant": false,
+    "harvest_verbs": true,
+    "index_fts": true,
+    "priority": 40,
+    "enabled": true
+  },
+  {
+    "file": "MonlamTbEn.mdx",
+    "title": "Monlam 藏英詞典",
+    "shard": "tibetan",
+    "category": "en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 50,
+    "enabled": true
+  },
+  {
+    "file": "MonlamTbTb.mdx",
+    "title": "Monlam 藏文大辭典",
+    "shard": "tibetan",
+    "category": "bo_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": true,
+    "index_fts": true,
+    "priority": 60,
+    "enabled": true
+  },
+  {
+    "file": "GomdeLharampaDictionary.mdx",
+    "title": "Gomde Lharampa 格西辭典",
+    "shard": "tibetan",
+    "category": "bo_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": true,
+    "index_fts": true,
+    "priority": 70,
+    "enabled": true
+  },
+  {
+    "file": "藏语-古藏文词典.mdx",
+    "title": "古藏文詞典",
+    "shard": "tibetan",
+    "category": "bo_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 80,
+    "enabled": true
+  },
+
+  {
+    "file": "翻譯名義大集(梵藏漢).mdx",
+    "title": "翻譯名義大集（梵藏漢）",
+    "shard": "buddhist_ref",
+    "category": "multilingual",
+    "cross_index_tibetan": true,
+    "convert_to_hant": true,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 90,
+    "enabled": true
+  },
+  {
+    "file": "Pentaglot Dictionary of Buddhist Terms.mdx",
+    "title": "Pentaglot Buddhist Terms",
+    "shard": "buddhist_ref",
+    "category": "multilingual",
+    "cross_index_tibetan": true,
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 95,
+    "enabled": true
+  },
+  {
+    "file": "四譯合璧輯要(梵滿蒙漢).mdx",
+    "title": "四譯合璧輯要（梵滿蒙漢）",
+    "shard": "buddhist_ref",
+    "category": "multilingual",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 98,
+    "enabled": true
+  },
+  {
+    "file": "佛光大辭典增訂版.mdx",
+    "title": "佛光大辭典",
+    "shard": "buddhist_ref",
+    "category": "zh_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 100,
+    "enabled": true
+  },
+  {
+    "file": "法相辭典.mdx",
+    "title": "法相辭典",
+    "shard": "buddhist_ref",
+    "category": "zh_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 110,
+    "enabled": true
+  },
+  {
+    "file": "阿毗達磨辭典.mdx",
+    "title": "阿毗達磨辭典",
+    "shard": "buddhist_ref",
+    "category": "zh_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 120,
+    "enabled": true
+  },
+  {
+    "file": "天台教學辭典.mdx",
+    "title": "天台教學辭典",
+    "shard": "buddhist_ref",
+    "category": "zh_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 130,
+    "enabled": true
+  },
+  {
+    "file": "法門名義集(唐‧李師政).mdx",
+    "title": "法門名義集",
+    "shard": "buddhist_ref",
+    "category": "zh_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 140,
+    "enabled": true
+  },
+  {
+    "file": "『岩波仏教辞典第二版CD-ROM版』 2.mdx",
+    "title": "岩波仏教辞典（第二版）",
+    "shard": "buddhist_ref",
+    "category": "ja_commentary",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 145,
+    "enabled": true
+  },
+
+  {
+    "file": "BHSD 佛教混合梵语词典.mdx",
+    "title": "BHSD 佛教混合梵語詞典",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 200,
+    "enabled": true
+  },
+  {
+    "file": "Sanskrit Dictionary of Buddhism.mdx",
+    "title": "Sanskrit Dictionary of Buddhism",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 210,
+    "enabled": true
+  },
+  {
+    "file": "mw-Sanskrit-English.mdx",
+    "title": "Monier-Williams Sanskrit-English",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 220,
+    "enabled": true
+  },
+  {
+    "file": "Macdonell San-Eng.mdx",
+    "title": "Macdonell Sanskrit-English",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 230,
+    "enabled": true
+  },
+  {
+    "file": "梵英词典.mdx",
+    "title": "梵英詞典",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 240,
+    "enabled": true
+  },
+  {
+    "file": "dhatu-patha.mdx",
+    "title": "Dhātupāṭha (Sanskrit Roots)",
+    "shard": "sanskrit",
+    "category": "sa_verb",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 250,
+    "enabled": true
+  },
+  {
+    "file": "Sanskrit Inflected forms(b).mdx",
+    "title": "Sanskrit Inflected Forms (B)",
+    "shard": "sanskrit",
+    "category": "sa_inflection",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": false,
+    "priority": 260,
+    "enabled": true
+  },
+  {
+    "file": "Sanskrit Inflected forms(a).mdx",
+    "title": "Sanskrit Inflected Forms (A)",
+    "shard": "sanskrit",
+    "category": "sa_inflection",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": false,
+    "priority": 270,
+    "enabled": true
+  },
+  {
+    "file": "Formes fléchies du sanscrit.mdx",
+    "title": "Formes fléchies du sanscrit",
+    "shard": "sanskrit",
+    "category": "sa_inflection",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": false,
+    "priority": 280,
+    "enabled": true
+  },
+
+  {
+    "file": "pali-en-cn-viet-palimode.mdx",
+    "title": "Pāli-EN-繁中-VN (Palimode)",
+    "shard": "pali",
+    "category": "pi_multi",
+    "convert_to_hant": true,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 300,
+    "enabled": true
+  },
+  {
+    "file": "Pali-English Dictionary.mdx",
+    "title": "PTS Pāli-English Dictionary",
+    "shard": "pali",
+    "category": "pi_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "priority": 310,
+    "enabled": true
+  },
+  {
+    "file": "pali-myanmar-uni.mdx",
+    "title": "Pāli-Myanmar Dictionary",
+    "shard": "pali",
+    "category": "pi_my",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": false,
+    "priority": 320,
+    "enabled": true
+  },
+
+  {
+    "file": "翻譯名義大集.mdx",
+    "title": "翻譯名義大集 (duplicate)",
+    "shard": "buddhist_ref",
+    "category": "multilingual",
+    "priority": 900,
+    "enabled": false
+  },
+  {
+    "file": "Sanskrit Dictionary of Buddhism (1).mdx",
+    "title": "Sanskrit Dictionary of Buddhism (duplicate)",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "priority": 901,
+    "enabled": false
+  },
+  {
+    "file": "混合梵语词典.mdx",
+    "title": "BHSD (duplicate)",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "priority": 902,
+    "enabled": false
+  },
+  {
+    "file": "混合梵语词典 (1).mdx",
+    "title": "BHSD (duplicate 2)",
+    "shard": "sanskrit",
+    "category": "sa_en",
+    "priority": 903,
+    "enabled": false
+  },
+  {
+    "file": "ChounNathKhmerDictionary.mdx",
+    "title": "Choun Nath Khmer Dictionary",
+    "shard": "other",
+    "category": "other",
+    "priority": 910,
+    "enabled": false
+  },
+  {
+    "file": "Collins English Usage (En-En).mdx",
+    "title": "Collins English Usage",
+    "shard": "other",
+    "category": "other",
+    "priority": 911,
+    "enabled": false
+  },
+  {
+    "file": "Duden-Das+Synonymwörterbuch.mdx",
+    "title": "Duden Synonymwörterbuch",
+    "shard": "other",
+    "category": "other",
+    "priority": 912,
+    "enabled": false
+  }
+]

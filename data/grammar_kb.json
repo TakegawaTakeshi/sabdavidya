@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "version": "1.0",
+    "language": "classical_tibetan",
+    "standard": "Sum-cu-pa + Leipzig Glossing Rules"
+  },
+  "cases": {
+    "ERG": {
+      "case_no": "Case 3",
+      "bo_name": "བྱེད་སྒྲ་",
+      "zh_name": "第三格・作格／工具格（具格）",
+      "en_name": "Ergative / Instrumental",
+      "leipzig": "ERG",
+      "color": "#d97706",
+      "forms": ["གིས", "ཀྱིས", "གྱིས", "འིས", "ཡིས", "ས"],
+      "conditioning": "ག/ང→གིས；ད/བ/ས→ཀྱིས；ན/མ/ར/ལ→གྱིས；འ/無後加字→འིས/ཡིས/ས",
+      "commentary_zh": "標記他動詞（ཐ་དད་པ་）的施事者（主語）或動作所使用的工具／方式；若接於名詞化動詞 པ་/བ་ 之後（པས་／བས་），則轉為原因副動詞「因為…故」。",
+      "commentary_en": "Marks the volitional agent of a transitive (ཐ་དད་པ་) verb or an instrument/means. Attached to a nominalized verb (པས་/བས་), it functions as a causal converb ('because / since')."
+    },
+    "GEN": {
+      "case_no": "Case 6",
+      "bo_name": "འབྲེལ་སྒྲ་",
+      "zh_name": "第六格・屬格（領格）",
+      "en_name": "Genitive / Attributive",
+      "leipzig": "GEN",
+      "color": "#2563eb",
+      "forms": ["གི", "ཀྱི", "གྱི", "འི", "ཡི"],
+      "conditioning": "ག/ང→གི；ད/བ/ས→ཀྱི；ན/མ/ར/ལ→གྱི；འ/無後加字→འི/ཡི",
+      "commentary_zh": "連接修飾語與中心名詞（「…的」）；若接於動詞或子句末，常具轉折／對比義（「雖然…但…／然而…」）。",
+      "commentary_en": "Links a modifier/possessor to a following head noun ('of'). Following a verb or clause, it often marks an adversative or contrastive link ('although / whereas')."
+    },
+    "LADON": {
+      "case_no": "Case 2/4/7",
+      "bo_name": "ལ་དོན་",
+      "zh_name": "ལ་དོན་（第二業格／第四為格／第七依格）",
+      "en_name": "La-don (Accusative / Dative / Locative / Temporal)",
+      "leipzig": "DAT/LOC",
+      "color": "#059669",
+      "forms": ["སུ", "རུ", "དུ", "ཏུ", "ར", "ལ", "ན"],
+      "conditioning": "ས→སུ；ག/བ/དྲག→ཏུ；ང/ད/ན/མ/ར/ལ→དུ；འ/無後加字→ར/རུ；ལ/ན通用",
+      "subfunctions": [
+        {"tag": "ACC", "bo": "ལས་སུ་བྱ་བ་", "zh": "第二格・業格（受事／動作對象）", "en": "Direct Object / Goal"},
+        {"tag": "DAT", "bo": "དགོས་ཆེད་", "zh": "第四格・為格（目的／受益者）", "en": "Beneficiary / Purpose"},
+        {"tag": "LOC", "bo": "རྟེན་གནས་", "zh": "第七格・依格（處所「在…」）", "en": "Location ('in / at / on')"},
+        {"tag": "TEMP", "bo": "ཚེ་སྐབས་", "zh": "時間格（「當…時」；尤以 ན 接動詞常見條件「若…」）", "en": "Temporal ('when') / Conditional (esp. ན after verb: 'if')"},
+        {"tag": "ADV", "bo": "དེ་ཉིད་", "zh": "體性／副詞化（「作為…／…地」）", "en": "Identificative / Adverbializer"}
+      ],
+      "commentary_zh": "藏文七種 ལ་དོན་ 助詞涵蓋業格（對象）、為格（目的）、依格（處所）、時間與副詞化；其中 ན 接於動詞後常表條件「若…時」，ལ 接動詞後常表並列或時間。",
+      "commentary_en": "Covers 2nd (object/goal), 4th (purpose/recipient), 7th (locative), temporal, and adverbial roles. Directly after a verb, ན typically marks conditional/temporal ('if / when')."
+    },
+    "ABL": {
+      "case_no": "Case 5",
+      "bo_name": "འབྱུང་ཁུངས་",
+      "zh_name": "第五格・從格（來源／比較／順序副動詞）",
+      "en_name": "Ablative / Comparative / Sequential Converb",
+      "leipzig": "ABL",
+      "color": "#7c3aed",
+      "forms": ["ནས", "ལས"],
+      "conditioning": "無前字音韻限制",
+      "commentary_zh": "接名詞後表來源（「從…」）；ལས 亦用於比較（「比…更…」）及除外（「除…之外」）。ནས 直接接於動詞詞幹後，構成順序副動詞（「…之後，便…」）。",
+      "commentary_en": "After nouns: source ('from'); ལས also marks comparative ('than') and exceptive ('other than'). After a verb stem, ནས forms a sequential converb ('having done X, ...')."
+    },
+    "VOC": {
+      "case_no": "Case 8",
+      "bo_name": "འབོད་སྒྲ་",
+      "zh_name": "第八格・呼格",
+      "en_name": "Vocative",
+      "leipzig": "VOC",
+      "color": "#db2777",
+      "forms": ["ཀྱེ", "ཀྭ་ཡེ", "ཀྱེ་མ", "ཀྱེ་ཧུད", "ཀྱེ་མ་ཧུད"],
+      "conditioning": "置於被稱呼名詞之前",
+      "commentary_zh": "呼格嘆詞，置於稱呼對象之前（「啊！／善男子！」）。",
+      "commentary_en": "Vocative particle placed before the addressed person or entity ('O ...!')."
+    }
+  },
+  "particles": {
+    "CONT": {
+      "bo_name": "ལྷག་བཅས་",
+      "zh_name": "承接副動詞（ལྷག་བཅས་）",
+      "en_name": "Continuative / Conjunctive Converb",
+      "leipzig": "CVB.CONT",
+      "color": "#0891b2",
+      "forms": ["སྟེ", "ཏེ", "དེ"],
+      "commentary_zh": "連接前後子句，表示動作承接、方式說明或進一步闡釋（「…而…／即…／於是…」）。",
+      "commentary_en": "Links clauses to express continuation, manner, or elaboration ('...and / namely / thus')."
+    },
+    "CONC": {
+      "bo_name": "རྒྱན་སྡུད་",
+      "zh_name": "讓步／兼括助詞（རྒྱན་སྡུད་）",
+      "en_name": "Concessive / Additive",
+      "leipzig": "CONC",
+      "color": "#0d9488",
+      "forms": ["ཀྱང", "ཡང", "འང"],
+      "commentary_zh": "接名詞後表「也／亦／甚至」；接動詞或子句後表讓步「雖然…仍然…」。",
+      "commentary_en": "After nouns: 'also / even'. After verbs/clauses: concessive ('although / even though')."
+    },
+    "FINAL": {
+      "bo_name": "སླར་བསྡུ་",
+      "zh_name": "句末終止助詞（སླར་བསྡུ་）",
+      "en_name": "Sentence-Final Particle",
+      "leipzig": "FIN",
+      "color": "#4b5563",
+      "forms": ["གོ", "ངོ", "དོ", "ནོ", "བོ", "མོ", "འོ", "རོ", "ལོ", "སོ", "ཏོ"],
+      "commentary_zh": "標示完整陳述句或段落結束（隨前字尾音變化，重複前字後加字並加 ོ）。",
+      "commentary_en": "Marks the end of a declarative sentence or clause; echoes the final consonant of the preceding syllable plus -o."
+    },
+    "CONJ": {
+      "bo_name": "སྡུད་པ་／འབྱེད་སྡུད་",
+      "zh_name": "並列連詞「與／和」",
+      "en_name": "Conjunction / Comitative",
+      "leipzig": "CONJ",
+      "color": "#64748b",
+      "forms": ["དང"],
+      "commentary_zh": "連接並列名詞或動詞（「與／和」）；亦可表共具（「與…一起」）、時間緊接（「一…就…」）或接祈使動詞表請求。",
+      "commentary_en": "Coordinates nouns/verbs ('and'), marks comitative ('with'), immediate sequence ('as soon as'), or polite imperative."
+    },
+    "ALT_Q": {
+      "bo_name": "འབྱེད་སྡུད་",
+      "zh_name": "選擇／疑問助詞",
+      "en_name": "Alternative / Interrogative",
+      "leipzig": "Q/OR",
+      "color": "#6366f1",
+      "forms": ["གམ", "ངམ", "དམ", "ནམ", "བམ", "མམ", "འམ", "རམ", "ལམ", "སམ", "ཏམ"],
+      "commentary_zh": "表示選擇（「…抑或…」）或是非疑問（「…嗎？」），隨前字尾音變化。",
+      "commentary_en": "Marks disjunction ('or') or yes/no questions, assimilating to the preceding syllable's final."
+    },
+    "SIM": {
+      "bo_name": "ཅིང་སོགས་",
+      "zh_name": "同時／並列副動詞",
+      "en_name": "Simultaneous / Coordinative Converb",
+      "leipzig": "CVB.SIM",
+      "color": "#0284c7",
+      "forms": ["ཅིང", "ཞིང", "ཤིང"],
+      "commentary_zh": "連接兩個動詞或形容詞，表同時進行或並列性質（「既…且…／…並…」）。",
+      "commentary_en": "Links simultaneous or coordinated verbs/adjectives ('while doing / ...and...')."
+    },
+    "QUOT": {
+      "bo_name": "ཞེས་སྒྲ་",
+      "zh_name": "引語標記「云／名為」",
+      "en_name": "Quotative Marker",
+      "leipzig": "QUOT",
+      "color": "#9333ea",
+      "forms": ["ཅེས", "ཞེས", "ཤེས"],
+      "commentary_zh": "標示直接或間接引語、名稱或思想內容之結尾（「…云／稱為…／作如是念」）。",
+      "commentary_en": "Closes direct/indirect speech, thoughts, or named concepts ('thus / saying / called')."
+    },
+    "TOPIC": {
+      "bo_name": "ནི་སྒྲ་",
+      "zh_name": "主題／強調標記",
+      "en_name": "Topic / Contrastive Marker",
+      "leipzig": "TOP",
+      "color": "#ea580c",
+      "forms": ["ནི"],
+      "commentary_zh": "置於主語或話題之後以突出主題或形成前後對照（「至於…者／…乃…」）。",
+      "commentary_en": "Highlights the topic of the sentence or contrasts items ('as for...')."
+    },
+    "INDEF": {
+      "bo_name": "ཅིག་སོགས་",
+      "zh_name": "不定冠詞「一…」／祈使助詞",
+      "en_name": "Indefinite Article / Imperative Particle",
+      "leipzig": "INDEF/IMP",
+      "color": "#64748b",
+      "forms": ["ཅིག", "ཞིག", "ཤིག"],
+      "commentary_zh": "接名詞後為不定冠詞（「一個／某…」）；接動詞詞幹後為祈使或願望助詞（「請…／願…」）。",
+      "commentary_en": "After nouns: indefinite article ('a / some'). After verbs: imperative or optative marker."
+    },
+    "FOCUS": {
+      "bo_name": "ངེས་བཟུང་",
+      "zh_name": "限定／強調詞",
+      "en_name": "Focus / Limiter",
+      "leipzig": "FOC",
+      "color": "#b45309",
+      "forms": ["ཁོ་ན", "ཉིད", "ཙམ", "འབའ་ཞིག"],
+      "commentary_zh": "表限定或強調（「唯獨／僅僅／本身」）。",
+      "commentary_en": "Limiting or emphatic particle ('only / merely / itself')."
+    },
+    "NOM": {
+      "bo_name": "མིང་མཐའ་",
+      "zh_name": "名詞化詞綴",
+      "en_name": "Nominalizer",
+      "leipzig": "NMLZ",
+      "color": "#6b7280",
+      "forms": ["པ", "བ", "པོ", "བོ", "མ", "མོ"],
+      "commentary_zh": "將動詞或子句名詞化，構成動名詞、關係子句或施事者名詞（「…者／…之事」）。",
+      "commentary_en": "Nominalizes a verb or clause into a verbal noun, relative clause, or agent noun."
+    },
+    "NEG_NPST": {
+      "bo_name": "དགག་སྒྲ་（མི་）",
+      "zh_name": "否定詞（現在／未來時）",
+      "en_name": "Negation (Present / Future)",
+      "leipzig": "NEG.NPST",
+      "color": "#dc2626",
+      "forms": ["མི"],
+      "tense_hint": ["PRS", "FUT"],
+      "commentary_zh": "否定詞 མི་ 通常置於現在時（ད་ལྟ་བ）或未來時（མ་འོངས་པ）動詞詞幹前。",
+      "commentary_en": "Negates present (ད་ལྟ་བ) or future (མ་འོངས་པ) verb stems."
+    },
+    "NEG_PST": {
+      "bo_name": "དགག་སྒྲ་（མ་）",
+      "zh_name": "否定詞（過去／祈使時）",
+      "en_name": "Negation (Past / Prohibitive)",
+      "leipzig": "NEG.PST",
+      "color": "#dc2626",
+      "forms": ["མ"],
+      "tense_hint": ["PST", "IMP"],
+      "commentary_zh": "否定詞 མ་ 通常置於過去時（འདས་པ）動詞前表「未曾…」，或置於現在／過去詞幹前表禁止祈使「勿…」。",
+      "commentary_en": "Negates past (འདས་པ) stems ('did not') or forms a prohibitive ('do not!')."
+    },
+    "COP_NEG": {
+      "bo_name": "དགག་ཚིག",
+      "zh_name": "否定繫詞／存在動詞",
+      "en_name": "Negative Copula / Existential",
+      "leipzig": "NEG.COP",
+      "color": "#dc2626",
+      "forms": ["མེད", "མིན", "མ་ཡིན"],
+      "commentary_zh": "མེད་ 表「無／不存在」；མིན་／མ་ཡིན་ 表「非／不是」。",
+      "commentary_en": "མེད་ = 'there is not / without'; མིན་ / མ་ཡིན་ = 'is not'."
+    },
+    "COP": {
+      "bo_name": "ཚིག་གྲོགས",
+      "zh_name": "判斷／存在繫詞",
+      "en_name": "Copula / Existential Verb",
+      "leipzig": "COP",
+      "color": "#16a34a",
+      "forms": ["ཡིན", "ཡོད", "ལགས", "མཆིས", "གདའ", "འདུག"],
+      "commentary_zh": "判斷繫詞（ཡིན／敬語 ལགས「是」）或存在動詞（ཡོད／མཆིས／འདུག「有／存在」）。",
+      "commentary_en": "Equative copula (ཡིན / hon. ལགས 'is') or existential verb (ཡོད / མཆིས 'exists / has')."
+    }
+  },
+  "periphrastic_verbs": [
+    {
+      "pattern": ["པར", "བྱ"],
+      "tag": "FUT.OBL",
+      "zh": "應當…／將作…（未來義務・動名詞結構）",
+      "en": "should / ought to / to be done (gerundive future)"
+    },
+    {
+      "pattern": ["བར", "བྱ"],
+      "tag": "FUT.OBL",
+      "zh": "應當…／將作…（未來義務・動名詞結構）",
+      "en": "should / ought to / to be done (gerundive future)"
+    },
+    {
+      "pattern": ["པར", "འགྱུར"],
+      "tag": "FUT.INCH",
+      "zh": "將會…／成為…（未來・變化體）",
+      "en": "will become / will come to be (future inchoative)"
+    },
+    {
+      "pattern": ["བར", "འགྱུར"],
+      "tag": "FUT.INCH",
+      "zh": "將會…／成為…（未來・變化體）",
+      "en": "will become / will come to be (future inchoative)"
+    },
+    {
+      "pattern": ["པར", "གྱུར"],
+      "tag": "PST.INCH",
+      "zh": "已成為…／變成…（過去・變化體）",
+      "en": "became / came to be (past inchoative)"
+    },
+    {
+      "pattern": ["བར", "གྱུར"],
+      "tag": "PST.INCH",
+      "zh": "已成為…／變成…（過去・變化體）",
+      "en": "became / came to be (past inchoative)"
+    },
+    {
+      "pattern": ["པར", "བྱེད"],
+      "tag": "PRS.CAUS",
+      "zh": "正在使…／作…（現在・使動）",
+      "en": "causes to / actively does (present causative)"
+    },
+    {
+      "pattern": ["པར", "བྱས"],
+      "tag": "PST.CAUS",
+      "zh": "已使…／已作…（過去・使動）",
+      "en": "caused to / did (past causative)"
+    }
+  ],
+  "fused_suffixes": [
+    {"suffix": "འིས", "particle": "འིས", "role": "ERG", "strip_chars": 3, "require_stem_hit": false},
+    {"suffix": "འི", "particle": "འི", "role": "GEN", "strip_chars": 2, "require_stem_hit": false},
+    {"suffix": "འང", "particle": "འང", "role": "CONC", "strip_chars": 2, "require_stem_hit": false},
+    {"suffix": "འོ", "particle": "འོ", "role": "FINAL", "strip_chars": 2, "require_stem_hit": false},
+    {"suffix": "འམ", "particle": "འམ", "role": "ALT_Q", "strip_chars": 2, "require_stem_hit": false},
+    {"suffix": "ས", "particle": "ས", "role": "ERG", "strip_chars": 1, "require_stem_hit": true},
+    {"suffix": "ར", "particle": "ར", "role": "LADON", "strip_chars": 1, "require_stem_hit": true}
+  ],
+  "protected_roots": [
+    "ཆོས", "ལས", "སེམས", "དུས", "གནས", "སངས་རྒྱས", "རྒྱས", "རིགས", "ཚོགས", "དངོས་པོ",
+    "དངོས", "ཤེས", "ཐབས", "སྟོབས", "རྣམས", "ཐམས་ཅད", "མཁས", "བསམས", "བྱས", "གསུངས",
+    "བསྒྲུབས", "བསྒོམས", "གྱུར", "འཁོར", "ཕྱིར", "ལྟར", "གསེར", "དཀར", "སྐོར", "པར", "བར",
+    "སླར", "སྔར", "དེ་ལྟར", "ཇི་ལྟར", "གང་ལྟར", "སྤྱོད"
+  ],
+  "user_overrides": {}
+}

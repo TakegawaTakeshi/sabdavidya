@@ -1,0 +1,6 @@
+# Śabdavidyā — Core Runtime Dependencies (Windows · macOS · Linux)
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pyewts>=0.2.0
+opencc-python-reimplemented>=0.1.7

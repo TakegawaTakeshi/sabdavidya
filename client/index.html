@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="ivory">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Śabdavidyā · སྒྲ་རིག་པ། Tibetan · Sanskrit · Pāli Workbench</title>
+  <style>
+    :root {
+      --bg: #f8f6f1;
+      --surface: #ffffff;
+      --surface-alt: #f1ede4;
+      --border: #dfd8ca;
+      --text: #1f2328;
+      --muted: #656055;
+      --accent: #8b3a2b;
+      --accent-soft: #f5e6e2;
+      --ok: #15803d;
+      --warn: #b45309;
+      --font-sans: "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      --font-serif: "Noto Serif CJK TC", "Songti TC", "PMingLiU", Georgia, serif;
+      --font-bo: "Noto Serif Tibetan", "Qomolangma-Uchen", "Jomolhari", "Kailasa", "Microsoft Himalaya", serif;
+      --font-indic: "Noto Serif Devanagari", "Devanagari Sangam MN", "Nirmala UI", "Noto Serif Myanmar", "Myanmar MN", "Myanmar Text", "Noto Serif Thai", "Thonburi", "Leelawadee UI", "Noto Sans", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    [data-theme="sepia"] {
+      --bg: #f2e8d5;
+      --surface: #faf4e8;
+      --surface-alt: #eadcc4;
+      --border: #d4c3a3;
+      --text: #2c2218;
+      --muted: #6e5a44;
+      --accent: #7c2d12;
+      --accent-soft: #f3e0d3;
+    }
+    [data-theme="obsidian"] {
+      --bg: #121417;
+      --surface: #1a1d22;
+      --surface-alt: #22262d;
+      --border: #303640;
+      --text: #e6e8ec;
+      --muted: #9aa3b2;
+      --accent: #e07a5f;
+      --accent-soft: #2e201d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 18px; flex-wrap: wrap;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-family: var(--font-serif); font-size: 1.15rem; color: var(--accent); }
+    .brand .bo { font-family: var(--font-bo); font-size: 1.15rem; }
+
+    /* Top-level Mode Switcher (Tibetan vs Sanskrit & Pali) */
+    .mode-tabs {
+      display: inline-flex; background: var(--surface-alt);
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 4px;
+    }
+    .mode-tab {
+      padding: 5px 14px; border-radius: 999px; border: none;
+      background: transparent; color: var(--text); cursor: pointer;
+      font-weight: 700; font-size: 0.84rem;
+    }
+    .mode-tab.active { background: var(--accent); color: #fff; }
+
+    .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+      cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .token-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    }
+    [data-theme="obsidian"] .token-badge { background: #143322; color: #86efac; border-color: #166534; }
+
+    .input-bar {
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .subbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.8rem;
+    }
+    .subbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .input-row { display: flex; gap: 10px; align-items: stretch; }
+    textarea#inputText {
+      flex: 1; min-height: 68px; max-height: 200px; resize: vertical;
+      padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-family: var(--font-bo), var(--font-indic), var(--font-sans);
+      font-size: 1.15rem; line-height: 1.7;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text); cursor: pointer; font-weight: 600;
+      font-size: 0.84rem;
+    }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.sm { padding: 4px 9px; font-size: 0.76rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .input-meta { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
+      gap: 16px;
+      padding: 16px 18px;
+      align-items: start;
+    }
+    .workspace > * { min-width: 0; }
+    .sub-tr, .verb-strip, .lp-wy, .lp-bo { overflow-wrap: anywhere; word-break: break-word; }
+    .cmpd-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+    .cmpd-chip {
+      font-size: 0.74rem; padding: 2px 7px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-family: var(--font-mono); cursor: pointer; transition: 0.12s;
+    }
+    .cmpd-chip:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    @media (max-width: 980px) { .workspace { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); }
+
+    .ocr-alert {
+      background: #fef3c7; color: #78350f; border: 1px solid #fcd34d;
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.85rem;
+    }
+    [data-theme="obsidian"] .ocr-alert { background: #3b2a10; color: #fde68a; border-color: #92400e; }
+
+    /* Transliteration Banner (Sanskrit & Pali Tab) */
+    .translit-banner {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 0.86rem;
+    }
+    .tr-row { display: flex; align-items: baseline; gap: 8px; margin: 3px 0; flex-wrap: wrap; }
+    .tr-lbl {
+      min-width: 46px; font-size: 0.72rem; font-weight: 700; color: var(--accent);
+      text-transform: uppercase;
+    }
+    .tr-val { font-family: var(--font-serif); flex: 1; word-break: break-word; }
+    .tr-val.mono { font-family: var(--font-mono); font-size: 0.82rem; }
+
+    /* Phrase / Word Case Brackets */
+    .phrase-flow { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .phrase-box {
+      border: 1.5px solid var(--border);
+      border-top-width: 4px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      min-width: 110px;
+    }
+    .phrase-role { font-size: 0.72rem; font-weight: 700; margin-bottom: 4px; }
+    .phrase-tokens { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+    .tok-chip {
+      font-family: var(--font-bo), var(--font-indic); font-size: 1.15rem;
+      padding: 2px 6px; border-radius: 5px; cursor: pointer;
+      border: 1px solid transparent; transition: 0.12s;
+    }
+    .tok-chip:hover, .tok-chip.selected { background: var(--accent-soft); border-color: var(--accent); }
+    .tok-chip.oov { border-bottom: 2px dashed #dc2626; }
+    .tok-affix { font-size: 0.85rem; color: var(--accent); font-weight: 700; }
+    .sub-tr { font-size: 0.78rem; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+    .bo-badge {
+      display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 4px;
+      background: var(--accent-soft); color: var(--accent); font-family: var(--font-bo); font-size: 0.82rem;
+    }
+
+    .verb-strip {
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; margin: 8px 0 12px;
+    }
+    .verb-strip .bo { font-family: var(--font-bo); font-size: 1rem; }
+
+    /* 4-Line Leipzig Gloss */
+    .leipzig-wrap { overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
+    .leipzig-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .lp-col {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; flex: 1 1 140px; min-width: 115px; max-width: 240px; cursor: pointer;
+    }
+    .lp-col:hover { border-color: var(--accent); }
+    .lp-bo { font-family: var(--font-bo), var(--font-indic); font-size: 1.08rem; font-weight: 600; }
+    .lp-wy { font-family: var(--font-mono); font-size: 0.73rem; color: var(--muted); }
+    .lp-gr { font-size: 0.72rem; font-weight: 700; color: var(--accent); }
+    .lp-zh { font-size: 0.82rem; margin-top: 2px; }
+    .lp-en { font-size: 0.76rem; color: var(--muted); }
+
+    .trans-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .clause-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Right Inspector */
+    .inspector { position: sticky; top: 64px; max-height: calc(100vh - 82px); overflow-y: auto; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn {
+      padding: 4px 9px; font-size: 0.78rem; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .dict-entry { border-bottom: 1px dashed var(--border); padding: 8px 0; font-size: 0.86rem; }
+    .dict-entry:last-child { border-bottom: none; }
+    .dict-title { font-weight: 700; color: var(--accent); font-size: 0.8rem; margin-bottom: 2px; }
+    .dict-body { white-space: pre-wrap; word-break: break-word; }
+    .bo-text { font-family: var(--font-bo); font-size: 1.05rem; }
+    .indic-text { font-family: var(--font-indic); font-size: 1.15rem; }
+
+    .verify-form label { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 8px; }
+    .verify-form input, .verify-form textarea {
+      width: 100%; padding: 6px 8px; margin-top: 3px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-family: var(--font-sans); font-size: 0.86rem;
+    }
+
+    /* Search Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 50; align-items: flex-start; justify-content: center; padding-top: 8vh;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: min(680px, 92vw); max-height: 78vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .search-item { padding: 7px 8px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 0.86rem; }
+    .search-item:hover { background: var(--surface-alt); }
+/* SABDA_POPUP_CSS_START */
+    /* Floating Pop-up Dictionary Tab */
+    .sabda-popup {
+      position: fixed;
+      z-index: 90;
+      width: min(460px, calc(100vw - 24px));
+      max-height: min(62vh, 520px);
+      display: none;
+      flex-direction: column;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+    }
+    .sabda-popup.open { display: flex; }
+    .sabda-popup-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      cursor: move;
+      user-select: none;
+    }
+    .sabda-popup-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .sabda-popup-term {
+      font-weight: 700;
+      font-size: 1.08rem;
+      color: var(--accent);
+      font-family: var(--font-bo), var(--font-indic), var(--font-sans);
+      word-break: break-word;
+    }
+    .sabda-popup-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .sabda-popup-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .sabda-popup-btn {
+      padding: 2px 7px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .sabda-popup-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .sabda-popup-meta {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--border);
+      line-height: 1.45;
+    }
+    .sabda-popup-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 7px 11px 6px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .sabda-popup-tab {
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .sabda-popup-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .sabda-popup-body {
+      padding: 8px 12px 12px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+    .sabda-popup-entry {
+      border-bottom: 1px dashed var(--border);
+      padding: 7px 0;
+    }
+    .sabda-popup-entry:last-child { border-bottom: none; }
+    .sabda-popup-dict {
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .sabda-popup-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .sabda-popup-cmpds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .sabda-popup-chip {
+      padding: 1px 7px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+    .sabda-popup-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .sabda-popup-empty {
+      color: var(--muted);
+      font-size: 0.83rem;
+      padding: 6px 0;
+    }
+/* SABDA_POPUP_CSS_END */
+/* SABDA_AI_CSS_START */
+    /* Hide unused 繁中-only pill (keep 雙語 & EN) without breaking setLang() references */
+    header .toolbar button[onclick*="'zh'"],
+    header .toolbar button[onclick*='"zh"'],
+    #langZh,
+    #lang-zh {
+      display: none !important;
+    }
+
+    /* Clickable Top AI / Token Badge */
+    header .token-badge {
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      user-select: none;
+    }
+    header .token-badge:hover {
+      box-shadow: 0 0 0 2px var(--accent-soft);
+      border-color: var(--accent);
+    }
+    header .token-badge.ai-active {
+      background: #e0f2fe;
+      color: #075985;
+      border-color: #7dd3fc;
+    }
+    [data-theme="obsidian"] header .token-badge.ai-active {
+      background: #102a3d;
+      color: #7dd3fc;
+      border-color: #0369a1;
+    }
+
+    /* Floating AI Assistant Settings Modal */
+    .sabda-ai-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.48);
+      padding: 16px;
+    }
+    .sabda-ai-backdrop.open { display: flex; }
+    .sabda-ai-modal {
+      width: min(560px, 96vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+    }
+    .sabda-ai-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .sabda-ai-hdr h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .sabda-ai-body {
+      padding: 14px 16px 16px;
+      font-size: 0.86rem;
+    }
+    .sabda-ai-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 12px;
+      line-height: 1.45;
+    }
+    .sabda-ai-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .sabda-ai-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: 0.12s;
+    }
+    .sabda-ai-card:hover { border-color: var(--accent); }
+    .sabda-ai-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .sabda-ai-card-name {
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sabda-ai-card-vendor {
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .sabda-ai-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .sabda-ai-field {
+      margin-bottom: 11px;
+    }
+    .sabda-ai-field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .sabda-ai-field label a {
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .sabda-ai-field label a:hover { text-decoration: underline; }
+    .sabda-ai-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .sabda-ai-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 11px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 520px) { .sabda-ai-two-col { grid-template-columns: 1fr; } }
+    .sabda-ai-input, .sabda-ai-select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+    .sabda-ai-status {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .sabda-ai-status.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .sabda-ai-status.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .sabda-ai-status.info {
+      display: block;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    [data-theme="obsidian"] .sabda-ai-status.ok { background: #143322; color: #86efac; border-color: #166534; }
+    [data-theme="obsidian"] .sabda-ai-status.err { background: #3b1515; color: #fca5a5; border-color: #991b1b; }
+    .sabda-ai-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .sabda-ai-draft {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    .sabda-ai-draft-hdr {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--warn);
+      margin-bottom: 5px;
+    }
+    .sabda-clause-hdr {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sabda-clause-hdr-btn {
+      flex-shrink: 0;
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .sabda-clause-hdr-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .sabda-smooth-all-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+/* SABDA_AI_CSS_END */
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Śabdavidyā</h1>
+      <span class="bo">སྒྲ་རིག་པ།</span>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="modeTibetan" onclick="switchMode('tibetan')">བོད་ཡིག · Tibetan 藏文</button>
+        <button class="mode-tab" id="modeIndic" onclick="switchMode('indic')">संस्कृत / Pāli · 梵巴</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span id="tokenBadge" class="token-badge">Local · 0 AI Tokens</span>
+      <button class="pill" onclick="openSearch()">⌘K / Ctrl+K Search</button>
+      <button class="pill active" id="langBoth" onclick="setLang('both')">雙語</button>
+      <button class="pill" id="langZh" onclick="setLang('zh')">繁中</button>
+      <button class="pill" id="langEn" onclick="setLang('en')">EN</button>
+      <button class="pill" onclick="cycleTheme()">Theme: <span id="themeName">Ivory</span></button>
+    </div>
+  </header>
+
+  <section class="input-bar">
+    <!-- Sanskrit & Pali sub-toolbar (only visible in Indic tab) -->
+    <div id="indicControls" class="subbar" style="display:none;">
+      <div class="subbar-group">
+        <b>Language:</b>
+        <button class="pill active" id="ilAuto" onclick="setIndicLang('auto')">Auto</button>
+        <button class="pill" id="ilSanskrit" onclick="setIndicLang('sanskrit')">Sanskrit 梵文</button>
+        <button class="pill" id="ilPali" onclick="setIndicLang('pali')">Pāli 巴利</button>
+        <span style="margin-left:8px;"><b>Transliteration:</b></span>
+        <button class="pill active" id="trAll" onclick="setTranslitScheme('all')">All 3</button>
+        <button class="pill" id="trIast" onclick="setTranslitScheme('iast')">IAST</button>
+        <button class="pill" id="trHk" onclick="setTranslitScheme('hk')">HK</button>
+        <button class="pill" id="trIpa" onclick="setTranslitScheme('ipa')">IPA</button>
+      </div>
+      <div class="subbar-group">
+        <span style="color:var(--muted);">Samples:</span>
+        <button class="pill" onclick="loadIndicSample('प्रज्ञापारमिता नमः सर्वज्ञाय।', 'sanskrit')">Devanagari Skt</button>
+        <button class="pill" onclick="loadIndicSample('နမော တဿ ဘဂဝတော အရဟတော သမ္မာသမ္ဗုဒ္ဓဿ။', 'pali')">Burmese Pāli</button>
+        <button class="pill" onclick="loadIndicSample('นโม ตสฺส ภควโต อรหโต สมฺมาสมฺพุทฺธสฺส', 'pali')">Thai Pāli</button>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <textarea id="inputText" placeholder="Paste a Classical Tibetan word, gāthā, or OCR passage... (Ctrl+Enter to analyze)">བྱང་ཆུབ་སེམས་དཔས་སེམས་ཅན་ཐམས་ཅད་ལ་སྙིང་རྗེ་བསྒོམས་སོ།</textarea>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="btn primary" onclick="runAnalyze()">Analyze (0 Tokens)</button>
+        <button class="btn" onclick="document.getElementById('inputText').value='';">Clear</button>
+      </div>
+    </div>
+    <div class="input-meta" id="statusLine">Loading local SQLite dictionaries…</div>
+  </section>
+
+  <main class="workspace">
+    <section id="leftPane">
+      <div class="card" style="color:var(--muted);">
+        Paste a Classical Tibetan word/OCR text (or switch to the <b>Sanskrit &amp; Pāli 梵巴</b> tab for Devanagari, Burmese, Thai, IAST, or Harvard-Kyoto) and click <b>Analyze (0 Tokens)</b>.
+      </div>
+    </section>
+
+    <aside class="card inspector" id="rightPane">
+      <h2>Reference &amp; Commentary Inspector</h2>
+      <p style="color:var(--muted); font-size:0.86rem;">
+        Click any word, particle, or phrase on the left to inspect all local MDX dictionaries,
+        morphological/verb tables, grammar notes, Buddhist encyclopedias (佛光大辭典 · 法相辭典 · 翻譯名義大集),
+        and your own <b>Verified</b> notes.
+      </p>
+    </aside>
+  </main>
+
+  <!-- Global Ctrl+K Search Modal -->
+  <div class="modal-bg" id="searchModal" onclick="if(event.target===this) closeSearch()">
+    <div class="modal">
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="searchInput" style="flex:1; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text);" placeholder="Search Tibetan, Wylie, 繁體中文, English, Sanskrit, Pāli..." />
+        <button class="btn primary" onclick="runGlobalSearch()">Search</button>
+        <button class="btn" onclick="closeSearch()">Esc</button>
+      </div>
+      <div id="searchResults" style="color:var(--muted); font-size:0.85rem;">Type a query and press Enter.</div>
+    </div>
+  </div>
+
+<script>
+const tabState = {
+  tibetan: {
+    text: "བྱང་ཆུབ་སེམས་དཔས་སེམས་ཅན་ཐམས་ཅད་ལ་སྙིང་རྗེ་བསྒོམས་སོ།",
+    analysis: null,
+    placeholder: "Paste a Classical Tibetan word, gāthā (།...།), or OCR passage... (Ctrl+Enter)"
+  },
+  indic: {
+    text: "နမော တဿ ဘဂဝတော အရဟတော သမ္မာသမ္ဗုဒ္ဓဿ။",
+    analysis: null,
+    placeholder: "Paste Devanagari, Burmese (Myanmar), Thai, IAST, or Harvard-Kyoto Sanskrit/Pāli text... (Ctrl+Enter)"
+  }
+};
+
+let currentMode = "tibetan";     // "tibetan" | "indic"
+let indicLang = "auto";          // "auto" | "sanskrit" | "pali"
+let translitScheme = "all";      // "all" | "iast" | "hk" | "ipa"
+let currentLang = "both";        // "both" | "zh" | "en"
+let totalAITokens = 0;
+
+let activeInspectorTab = "zh";
+let currentLookupData = null;
+let currentGrammarNote = null;
+let currentTerm = "";
+
+const themes = ["ivory", "sepia", "obsidian"];
+let themeIdx = 0;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function copyText(txt, label) {
+  navigator.clipboard.writeText(txt);
+  alert(`Copied ${label} to clipboard!`);
+}
+
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % themes.length;
+  const t = themes[themeIdx];
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeName").textContent = t[0].toUpperCase() + t.slice(1);
+}
+
+function setLang(l) {
+  currentLang = l;
+  ["Both", "Zh", "En"].forEach(k => document.getElementById("lang" + k).classList.remove("active"));
+  document.getElementById("lang" + l[0].toUpperCase() + l.slice(1)).classList.add("active");
+  renderCurrentTab();
+}
+
+function switchMode(mode) {
+  const ta = document.getElementById("inputText");
+  tabState[currentMode].text = ta.value;
+
+  currentMode = mode;
+  document.getElementById("modeTibetan").classList.toggle("active", mode === "tibetan");
+  document.getElementById("modeIndic").classList.toggle("active", mode === "indic");
+  document.getElementById("indicControls").style.display = mode === "indic" ? "flex" : "none";
+
+  ta.value = tabState[mode].text;
+  ta.placeholder = tabState[mode].placeholder;
+  activeInspectorTab = mode === "indic" ? "zh_multi" : "zh";
+  renderCurrentTab();
+}
+
+function setIndicLang(l) {
+  indicLang = l;
+  [["auto", "ilAuto"], ["sanskrit", "ilSanskrit"], ["pali", "ilPali"]].forEach(([val, id]) => {
+    document.getElementById(id).classList.toggle("active", val === l);
+  });
+  if (document.getElementById("inputText").value.trim()) runAnalyze();
+}
+
+function setTranslitScheme(sc) {
+  translitScheme = sc;
+  [["all", "trAll"], ["iast", "trIast"], ["hk", "trHk"], ["ipa", "trIpa"]].forEach(([val, id]) => {
+    document.getElementById(id).classList.toggle("active", val === sc);
+  });
+  renderCurrentTab();
+}
+
+function loadIndicSample(sampleText, lang) {
+  document.getElementById("inputText").value = sampleText;
+  setIndicLang(lang);
+}
+
+function updateTokenBadge(added) {
+  totalAITokens += added || 0;
+  const el = document.getElementById("tokenBadge");
+  el.textContent = totalAITokens === 0 ? "Local · 0 AI Tokens" : `Session AI Tokens: ${totalAITokens}`;
+}
+
+async function loadStatus() {
+  const res = await fetch("/api/status");
+  const st = await res.json();
+  const ready = Object.entries(st.shards)
+    .filter(([, v]) => v.ready)
+    .map(([k, v]) => `${k}: ${v.dicts} dicts (${v.entries.toLocaleString()})`);
+  const aiTxt = st.ai_configured ? `AI fallback ready (${st.ai_model})` : "AI fallback OFF (100% local)";
+  document.getElementById("statusLine").textContent =
+    `Loaded SQLite Shards → ${ready.join(" · ")} · Tibetan Verbs: ${st.verb_paradigms.toLocaleString()} · ${aiTxt}`;
+}
+
+async function runAnalyze() {
+  const text = document.getElementById("inputText").value.trim();
+  if (!text) return;
+  tabState[currentMode].text = text;
+
+  const res = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, mode: currentMode, indic_lang: indicLang })
+  });
+  const data = await res.json();
+  tabState[currentMode].analysis = data;
+  renderCurrentTab();
+
+  // Auto-open inspector for the first word
+  if (currentMode === "tibetan" && data.clauses?.length) {
+    const firstTok = data.clauses[0].tokens.find(t => !t.is_punct);
+    if (firstTok) inspectTibetanTok(firstTok);
+  } else if (currentMode === "indic" && data.indic_clauses?.length && data.indic_clauses[0].tokens?.length) {
+    inspectIndicTok(data.indic_clauses[0].tokens[0], data.script);
+  }
+}
+
+function renderCurrentTab() {
+  const data = tabState[currentMode].analysis;
+  const left = document.getElementById("leftPane");
+  if (!data) {
+    left.innerHTML = `<div class="card" style="color:var(--muted);">Click <b>Analyze (0 Tokens)</b> to analyze the text in the <b>${currentMode === 'tibetan' ? 'Tibetan 藏文' : 'Sanskrit & Pāli 梵巴'}</b> tab.</div>`;
+    return;
+  }
+  if (currentMode === "indic") renderIndicAnalysis(data);
+  else renderTibetanAnalysis(data);
+}
+
+/* ================= TAB 1: TIBETAN RENDERER ================= */
+function renderTibetanAnalysis(data) {
+  const left = document.getElementById("leftPane");
+  let html = "";
+
+  if (data.clean?.changes_made?.length || data.clean?.suspects?.length || data.clean?.is_verse) {
+    html += `<div class="ocr-alert">`;
+    if (data.clean.is_verse) {
+      html += `<div><b>Gāthā Detected (ཚིགས་བཅད་):</b> ${data.clauses.length} pāda(s) · syllables: [${(data.clean.syllable_counts || []).join(", ")}]</div>`;
+    }
+    if (data.clean.changes_made?.length) {
+      html += `<div><b>OCR Cleaned (0 tokens):</b> ${esc(data.clean.changes_made.join(" · "))}</div>`;
+    }
+    if (data.clean.suspects?.length) {
+      html += `<div style="margin-top:4px;"><b>Possible OCR Errors:</b> ` +
+        data.clean.suspects.map(s =>
+          `<span class="bo-text">${esc(s.syllable)}</span> (${esc(s.reason)})` +
+          (s.suggestions.length ? ` → try: ` + s.suggestions.map(sg =>
+            `<button class="pill" onclick="replaceOCR('${esc(s.syllable)}','${esc(sg)}')">${esc(sg)}</button>`
+          ).join(" ") : "")
+        ).join(" ; ") + `</div>`;
+    }
+    html += `</div>`;
+  }
+
+  (data.clauses || []).forEach((c, ci) => {
+    const missingForClause = c.tokens.filter(t => !t.has_reference && !t.is_punct).map(t => t.stem);
+
+    html += `<div class="card">
+      <h2>Clause ${c.index} <span class="bo-text" style="font-weight:400; color:var(--text); margin-left:6px;">${esc(c.tibetan)}</span></h2>`;
+
+    html += `<div class="phrase-flow">`;
+    c.phrases.forEach((p, pi) => {
+      const roleLabel = currentLang === "en" ? p.label_en : (currentLang === "zh" ? p.label_zh : `${p.label_zh} · ${p.role}`);
+      html += `<div class="phrase-box" style="border-top-color:${esc(p.color)};">
+        <div class="phrase-role" style="color:${esc(p.color)};">${esc(roleLabel)}</div>
+        <div class="phrase-tokens">`;
+      p.tokens.forEach((t, ti) => {
+        const cls = "tok-chip" + (!t.has_reference ? " oov" : "");
+        const disp = t.affix && t.pos !== "PART"
+          ? `${esc(t.stem)}<span class="tok-affix">-${esc(t.affix)}</span>`
+          : esc(t.surface);
+        html += `<span class="${cls}" onclick="inspectFromTibClause(${ci}, ${pi}, ${ti})">${disp}</span>`;
+      });
+      html += `</div></div>`;
+    });
+    html += `</div>`;
+
+    c.tokens.filter(t => t.verb).forEach(vt => {
+      const v = vt.verb;
+      html += `<div class="verb-strip">
+        <b>動詞變化 Verb Transformation:</b> <span class="bo">${esc(v.transformation_summary)}</span>
+        ${v.disambiguation_note ? `<div style="font-size:0.78rem; color:var(--muted);">${esc(v.disambiguation_note)}</div>` : ""}
+      </div>`;
+    });
+
+    const lp = c.leipzig;
+    html += `<div class="leipzig-wrap"><div class="leipzig-grid">`;
+    lp.tibetan.forEach((bo, k) => {
+      html += `<div class="lp-col" onclick="inspectTibByIdx(${ci}, ${k})">
+        <div class="lp-bo">${esc(bo)}</div>
+        <div class="lp-wy">${esc(lp.wylie[k])}</div>
+        <div class="lp-gr">${esc(lp.grammar[k])}</div>
+        ${currentLang !== "en" ? `<div class="lp-zh">${esc(lp.gloss_zh[k])}</div>` : ""}
+        ${currentLang !== "zh" ? `<div class="lp-en">${esc(lp.gloss_en[k])}</div>` : ""}
+      </div>`;
+    });
+    html += `</div></div>`;
+
+    html += `<div class="trans-box">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--ok); margin-bottom:4px;">LOCAL SKELETON TRANSLATION (0 AI TOKENS)</div>
+      ${currentLang !== "en" ? `<div><b>繁中：</b>${esc(c.local_translation_zh)}</div>` : ""}
+      ${currentLang !== "zh" ? `<div><b>EN:</b> ${esc(c.local_translation_en)}</div>` : ""}
+      <div id="ai-out-bo-${ci}" style="margin-top:8px;"></div>
+    </div>`;
+
+    html += `<div class="clause-actions">
+      <button class="btn sm" onclick="copyTibExport(${ci}, 'obsidian')">Copy Obsidian</button>
+      <button class="btn sm" onclick="copyTibExport(${ci}, 'latex')">Copy LaTeX</button>
+      <button class="btn sm" onclick="copyTibExport(${ci}, 'typst')">Copy Typst</button>
+      <button class="btn sm" ${missingForClause.length === 0 ? "disabled" : ""} onclick="callAIOOV(${ci})">
+        AI Resolve Missing (${missingForClause.length})
+      </button>
+      <button class="btn sm" onclick="callAISmooth(${ci})">AI Smooth &amp; Commentary</button>
+    </div></div>`;
+  });
+
+  left.innerHTML = html || `<div class="card">No Tibetan clauses found. If this is Sanskrit/Pāli, switch to the <b>Sanskrit &amp; Pāli 梵巴</b> tab above!</div>`;
+}
+
+/* ================= TAB 2: SANSKRIT & PALI RENDERER ================= */
+function renderIndicAnalysis(data) {
+  const left = document.getElementById("leftPane");
+  const tr = data.translit || {};
+  let html = "";
+
+  // Transliteration Header Card (Original -> IAST / HK / IPA)
+  html += `<div class="translit-banner">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <b>Transliteration (${esc(tr.source_script)} → ${esc(tr.lang_hint)}) · 0 AI Tokens</b>
+      <div style="display:flex; gap:4px;">
+        <button class="btn sm" onclick='copyText(${JSON.stringify(tr.iast || "")}, "IAST")'>Copy IAST</button>
+        <button class="btn sm" onclick='copyText(${JSON.stringify(tr.hk || "")}, "Harvard-Kyoto")'>Copy HK</button>
+        <button class="btn sm" onclick='copyText(${JSON.stringify(tr.ipa || "")}, "IPA")'>Copy IPA</button>
+      </div>
+    </div>`;
+  if (translitScheme === "all" || translitScheme === "iast") {
+    html += `<div class="tr-row"><span class="tr-lbl">IAST</span><span class="tr-val">${esc(tr.iast)}</span></div>`;
+  }
+  if (translitScheme === "all" || translitScheme === "hk") {
+    html += `<div class="tr-row"><span class="tr-lbl">HK</span><span class="tr-val mono">${esc(tr.hk)}</span></div>`;
+  }
+  if (translitScheme === "all" || translitScheme === "ipa") {
+    html += `<div class="tr-row"><span class="tr-lbl">IPA</span><span class="tr-val mono">${esc(tr.ipa)}</span></div>`;
+  }
+  html += `</div>`;
+
+  (data.indic_clauses || []).forEach((c, ci) => {
+    html += `<div class="card">
+      <h2>Clause ${c.index} <span class="indic-text" style="font-weight:400; color:var(--text); margin-left:6px;">${esc(c.original)}</span></h2>`;
+
+    // Word & Case/Verb Cards
+    html += `<div class="phrase-flow">`;
+    c.tokens.forEach((t, ti) => {
+      const roleLbl = currentLang === "en" ? t.case_en : (currentLang === "zh" ? t.case_zh : `${t.tag} · ${t.case_zh}`);
+      const trLine = translitScheme === "hk" ? t.hk : (translitScheme === "ipa" ? t.ipa : t.iast);
+      const cls = "tok-chip" + (!t.has_reference ? " oov" : "");
+      const subChips = (t.is_compound_split && t.components?.length > 1)
+        ? `<div class="cmpd-chips">${t.components.map((cp, k) =>
+            `<span class="cmpd-chip" onclick="event.stopPropagation(); inspectIndicComponent(${ci}, ${ti}, ${k})">${esc(cp.surface)}${cp.tag && cp.tag !== 'STEM' && cp.tag !== 'NOM/STEM' ? ` · ${esc(cp.tag)}` : ''}</span>`
+          ).join('<span style="color:var(--muted); font-size:0.74rem;">+</span>')}</div>`
+        : "";
+      html += `<div class="phrase-box" style="border-top-color:${esc(t.color)}; cursor:pointer; max-width:100%;" onclick="inspectFromIndicClause(${ci}, ${ti})">
+        <div class="phrase-role" style="color:${esc(t.color)};">${esc(roleLbl)}</div>
+        <div class="${cls}" style="padding:0;">${esc(t.original)}</div>
+        <div class="sub-tr">${esc(trLine)}</div>
+        ${subChips}
+        ${t.tibetan_equivalents?.length ? `<div class="bo-badge">藏: ${esc(t.tibetan_equivalents[0])}</div>` : ""}
+      </div>`;
+    });
+    html += `</div>`;
+
+    // 4-Line Leipzig Gloss
+    const lp = c.leipzig;
+    html += `<div class="leipzig-wrap"><div class="leipzig-grid">`;
+    lp.original.forEach((orig, k) => {
+      const subTr = translitScheme === "hk" ? lp.hk[k] : (translitScheme === "ipa" ? lp.ipa[k] : lp.iast[k]);
+      html += `<div class="lp-col" onclick="inspectFromIndicClause(${ci}, ${k})">
+        <div class="lp-bo">${esc(orig)}</div>
+        <div class="lp-wy">${esc(subTr)}</div>
+        ${translitScheme === "all" ? `<div class="lp-wy">${esc(lp.ipa[k])}</div>` : ""}
+        <div class="lp-gr">${esc(lp.grammar[k])}</div>
+        ${currentLang !== "en" ? `<div class="lp-zh">${esc(lp.gloss_zh[k])}</div>` : ""}
+        ${currentLang !== "zh" ? `<div class="lp-en">${esc(lp.gloss_en[k])}</div>` : ""}
+      </div>`;
+    });
+    html += `</div></div>`;
+
+    html += `<div class="trans-box">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--ok); margin-bottom:4px;">LOCAL GLOSS SUMMARY (0 AI TOKENS)</div>
+      ${currentLang !== "en" ? `<div><b>繁中：</b>${esc(c.local_translation_zh)}</div>` : ""}
+      ${currentLang !== "zh" ? `<div><b>EN:</b> ${esc(c.local_translation_en)}</div>` : ""}
+    </div>`;
+
+    html += `<div class="clause-actions">
+      <button class="btn sm" onclick="copyIndicExport(${ci}, 'obsidian')">Copy Obsidian</button>
+      <button class="btn sm" onclick="copyIndicExport(${ci}, 'latex')">Copy LaTeX</button>
+      <button class="btn sm" onclick="copyIndicExport(${ci}, 'typst')">Copy Typst</button>
+    </div></div>`;
+  });
+
+  left.innerHTML = html;
+}
+
+/* ================= INSPECTOR ACTIONS ================= */
+function replaceOCR(bad, good) {
+  const ta = document.getElementById("inputText");
+  ta.value = ta.value.replaceAll(bad, good);
+  runAnalyze();
+}
+
+function inspectFromTibClause(ci, pi, ti) {
+  const tok = tabState.tibetan.analysis.clauses[ci].phrases[pi].tokens[ti];
+  inspectTibetanTok(tok);
+}
+
+function inspectTibByIdx(ci, k) {
+  const nonPunct = tabState.tibetan.analysis.clauses[ci].tokens.filter(t => !t.is_punct);
+  if (nonPunct[k]) inspectTibetanTok(nonPunct[k]);
+}
+
+async function inspectTibetanTok(tok) {
+  currentTerm = tok.stem;
+  currentGrammarNote = tok.grammar_note || tok.affix_note || null;
+  if (tok.pos === "PART" && !tok.verb) activeInspectorTab = "grammar";
+  const url = `/api/lookup?mode=tibetan&term=${encodeURIComponent(tok.stem)}&lemma=${encodeURIComponent(tok.verb ? tok.verb.lemma : "")}`;
+  const res = await fetch(url);
+  currentLookupData = await res.json();
+  if (tok.verb && !currentLookupData.verb) currentLookupData.verb = tok.verb;
+  renderInspector();
+}
+
+function inspectFromIndicClause(ci, ti) {
+  const data = tabState.indic.analysis;
+  const tok = data.indic_clauses[ci].tokens[ti];
+  inspectIndicTok(tok, data.lang || indicLang);
+}
+
+function inspectIndicComponent(ci, ti, k) {
+  const data = tabState.indic.analysis;
+  const comp = data.indic_clauses[ci].tokens[ti].components[k];
+  inspectIndicTok(comp, data.lang || indicLang);
+}
+
+async function inspectIndicTerm(surface, langHint) {
+  currentTerm = surface;
+  currentGrammarNote = { original: surface, iast: surface };
+  const url = `/api/lookup?mode=indic&term=${encodeURIComponent(surface)}&lang=${encodeURIComponent(langHint || indicLang)}`;
+  const res = await fetch(url);
+  currentLookupData = await res.json();
+  renderInspector();
+}
+
+async function inspectIndicTok(tok, langHint) {
+  currentTerm = tok.iast;
+  currentGrammarNote = {
+    original: tok.original, iast: tok.iast, hk: tok.hk, ipa: tok.ipa,
+    tag: tok.tag, case_zh: tok.case_zh, case_en: tok.case_en,
+    stems: tok.stem_candidates, tibetan_equivalents: tok.tibetan_equivalents
+  };
+  const url = `/api/lookup?mode=indic&term=${encodeURIComponent(tok.iast)}&lang=${encodeURIComponent(langHint || indicLang)}`;
+  const res = await fetch(url);
+  currentLookupData = await res.json();
+  renderInspector();
+}
+
+function renderInspector() {
+  const pane = document.getElementById("rightPane");
+  const d = currentLookupData;
+  if (!d) return;
+
+  const renderList = (arr, extraClass = "") => {
+    if (!arr || !arr.length) return `<p style="color:var(--muted); font-size:0.85rem;">No entries in this tab.</p>`;
+    return arr.map(item => `
+      <div class="dict-entry">
+        <div class="dict-title">${esc(item.dict)} <span style="font-weight:400; color:var(--muted);">(${esc(item.headword)})</span></div>
+        <div class="dict-body ${extraClass}">${esc(item.plain_text)}</div>
+      </div>`).join("");
+  };
+
+  /* ---- SANSKRIT & PALI INSPECTOR ---- */
+  if (d.mode_tab === "indic") {
+    const e = d.entries || {};
+    const counts = {
+      zh_multi: (e.zh_multi || []).length,
+      en: (e.en || []).length,
+      inflection: (e.inflection || []).length,
+      myanmar: (e.myanmar || []).length,
+      comm: (e.zh_commentary || []).length + (d.local_commentaries || []).length,
+    };
+    const validTabs = ["zh_multi", "en", "inflection", "myanmar", "comm", "verify"];
+    if (!validTabs.includes(activeInspectorTab)) activeInspectorTab = counts.zh_multi ? "zh_multi" : "en";
+
+    const g = currentGrammarNote || {};
+    const vBadge = d.verified ? `<span class="token-badge" style="margin-left:6px;">Verified</span>` : "";
+    let h = `<h2 style="font-size:1.15rem; margin-bottom:4px;">${esc(g.original || d.query)} ${vBadge}</h2>`;
+    h += `<div class="verb-strip" style="margin-top:4px;">
+      <div><b>IAST:</b> ${esc(g.iast || d.query)} &nbsp;|&nbsp; <b>HK:</b> <code>${esc(g.hk || '')}</code> &nbsp;|&nbsp; <b>IPA:</b> <code>${esc(g.ipa || '')}</code></div>
+      <div style="margin-top:3px;"><b>文法 Grammar:</b> ${esc(d.morph?.tag || g.tag || '')} — ${esc(d.morph?.case_zh || '')} (${esc(d.morph?.case_en || '')})</div>
+      <div style="font-size:0.78rem; color:var(--muted);">Stems searched: ${esc((d.stem_candidates || []).join(", "))}
+        ${d.tibetan_equivalents?.length ? ` · 藏文對應: <span class="bo-text">${esc(d.tibetan_equivalents.join(" / "))}</span>` : ""}
+      </div>
+      ${d.is_compound_split && d.components?.length > 1 ? `
+        <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);">
+          <div><b>複合詞 / 連音分解 (Sandhi &amp; Samāsa):</b> <span class="mono">${esc(d.display_hyphenated)}</span></div>
+          <div class="cmpd-chips">
+            ${d.components.map(cp => `<button class="cmpd-chip" onclick='inspectIndicTerm(${JSON.stringify(cp.surface)}, ${JSON.stringify(d.lang || indicLang)})'>${esc(cp.surface)} → ${esc(cp.lemma)} (${esc(cp.tag)})</button>`).join("")}
+          </div>
+          ${d.sandhi_notes?.length ? `<div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">${esc(d.sandhi_notes.join(" · "))}</div>` : ""}
+        </div>` : ""}
+    </div>`;
+
+    h += `<div class="tabs">
+      <button class="tab-btn ${activeInspectorTab==='zh_multi'?'active':''}" onclick="switchInsTab('zh_multi')">繁中/多語 (${counts.zh_multi})</button>
+      <button class="tab-btn ${activeInspectorTab==='en'?'active':''}" onclick="switchInsTab('en')">English (${counts.en})</button>
+      <button class="tab-btn ${activeInspectorTab==='inflection'?'active':''}" onclick="switchInsTab('inflection')">變格/詞根 (${counts.inflection})</button>
+      <button class="tab-btn ${activeInspectorTab==='myanmar'?'active':''}" onclick="switchInsTab('myanmar')">緬文巴利 (${counts.myanmar})</button>
+      <button class="tab-btn ${activeInspectorTab==='comm'?'active':''}" onclick="switchInsTab('comm')">佛學註疏 (${counts.comm})</button>
+      <button class="tab-btn ${activeInspectorTab==='verify'?'active':''}" onclick="switchInsTab('verify')">我的筆記</button>
+    </div>`;
+
+    if (activeInspectorTab === "zh_multi") h += renderList(e.zh_multi);
+    else if (activeInspectorTab === "en") h += renderList(e.en);
+    else if (activeInspectorTab === "inflection") h += renderList(e.inflection);
+    else if (activeInspectorTab === "myanmar") h += renderList(e.myanmar, "indic-text");
+    else if (activeInspectorTab === "comm") {
+      h += renderList(e.zh_commentary);
+      if (d.local_commentaries?.length) {
+        h += `<h3>Local Commentaries</h3>` +
+          d.local_commentaries.map(c => `<div class="dict-entry"><div class="dict-title">${esc(c.file)}</div><div class="dict-body">${esc(c.excerpt)}</div></div>`).join("");
+      }
+    } else if (activeInspectorTab === "verify") {
+      h += renderVerifyForm(d.verified, d.best_zh, d.best_en);
+    }
+    pane.innerHTML = h;
+    return;
+  }
+
+  /* ---- TIBETAN INSPECTOR ---- */
+  const e = d.entries || {};
+  const counts = {
+    zh: (e.zh || []).length,
+    en: (e.en || []).length,
+    bo: (e.bo_commentary || []).length,
+    comm: (e.multilingual || []).length + (e.zh_commentary || []).length + (e.sa_ref || []).length + (d.local_commentaries || []).length,
+  };
+  const validTabs = ["zh", "en", "bo", "comm", "grammar", "verify"];
+  if (!validTabs.includes(activeInspectorTab)) activeInspectorTab = counts.zh ? "zh" : "en";
+
+  const vBadge = d.verified ? `<span class="token-badge" style="margin-left:6px;">Verified</span>` : "";
+  let h = `<h2 class="bo-text" style="font-size:1.3rem;">${esc(d.stem)} ${vBadge}</h2>`;
+  h += `<div class="tabs">
+    <button class="tab-btn ${activeInspectorTab==='zh'?'active':''}" onclick="switchInsTab('zh')">繁中 (${counts.zh})</button>
+    <button class="tab-btn ${activeInspectorTab==='en'?'active':''}" onclick="switchInsTab('en')">English (${counts.en})</button>
+    <button class="tab-btn ${activeInspectorTab==='bo'?'active':''}" onclick="switchInsTab('bo')">藏文註釋 (${counts.bo})</button>
+    <button class="tab-btn ${activeInspectorTab==='comm'?'active':''}" onclick="switchInsTab('comm')">佛學註疏 (${counts.comm})</button>
+    <button class="tab-btn ${activeInspectorTab==='grammar'?'active':''}" onclick="switchInsTab('grammar')">動詞 &amp; 文法</button>
+    <button class="tab-btn ${activeInspectorTab==='verify'?'active':''}" onclick="switchInsTab('verify')">我的筆記</button>
+  </div>`;
+
+  if (activeInspectorTab === "zh") h += renderList(e.zh);
+  else if (activeInspectorTab === "en") h += renderList(e.en);
+  else if (activeInspectorTab === "bo") h += renderList(e.bo_commentary, "bo-text");
+  else if (activeInspectorTab === "comm") {
+    h += renderList([...(e.multilingual || []), ...(e.zh_commentary || []), ...(e.sa_ref || [])]);
+    if (d.local_commentaries?.length) {
+      h += `<h3>Local Commentary Files (data/commentaries/)</h3>` +
+        d.local_commentaries.map(c => `<div class="dict-entry"><div class="dict-title">${esc(c.file)}</div><div class="dict-body">${esc(c.excerpt)}</div></div>`).join("");
+    }
+  } else if (activeInspectorTab === "grammar") {
+    if (d.verb) {
+      const v = d.verb;
+      h += `<div class="verb-strip">
+        <div><b>4-Stem Verb Paradigm (${esc(v.source)})</b></div>
+        <div class="bo" style="margin-top:4px;">
+          現在 PRS: <b>${esc(v.present || '—')}</b> ｜ 過去 PST: <b>${esc(v.past || '—')}</b> ｜ 未來 FUT: <b>${esc(v.future || '—')}</b> ｜ 祈使 IMP: <b>${esc(v.imperative || '—')}</b>
+        </div>
+        <div style="margin-top:4px;">及物性 Transitivity: <b>${esc(v.transitivity)}</b></div>
+      </div>`;
+    }
+    if (currentGrammarNote) {
+      const g = currentGrammarNote;
+      h += `<div class="dict-entry">
+        <div class="dict-title">${esc(g.zh_name || g.role)} · ${esc(g.bo_name || '')}</div>
+        <div class="dict-body"><b>繁中註解：</b>${esc(g.commentary_zh || '')}\n<b>English:</b> ${esc(g.commentary_en || '')}</div>
+      </div>`;
+    }
+    if (!d.verb && !currentGrammarNote) {
+      h += `<p style="color:var(--muted); font-size:0.85rem;">No verb stem or particle grammar note for this noun.</p>`;
+    }
+  } else if (activeInspectorTab === "verify") {
+    h += renderVerifyForm(d.verified, d.best_zh, d.best_en);
+  }
+
+  pane.innerHTML = h;
+}
+
+function renderVerifyForm(vf, bestZh, bestEn) {
+  vf = vf || {};
+  return `<div class="verify-form">
+    <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+      Saving promotes <b>${esc(currentTerm)}</b> to <b>Verified</b> in <code>verified_corpus.sqlite</code> — future analyses use your gloss &amp; commentary at <b>0 AI tokens</b>.
+    </p>
+    <label>繁體中文釋義 (Traditional Chinese Gloss)</label>
+    <input id="vfZh" value="${esc(vf.gloss_zh || bestZh || '')}" />
+    <label>English Gloss</label>
+    <input id="vfEn" value="${esc(vf.gloss_en || bestEn || '')}" />
+    <label>個人註釋 / Commentary Note</label>
+    <textarea id="vfNote" rows="5">${esc(vf.commentary || '')}</textarea>
+    <button class="btn primary" style="margin-top:10px;" onclick="saveVerified()">Save as Verified</button>
+  </div>`;
+}
+
+function switchInsTab(t) { activeInspectorTab = t; renderInspector(); }
+
+async function saveVerified() {
+  const payload = {
+    term_norm: currentTerm,
+    gloss_zh: document.getElementById("vfZh").value.trim(),
+    gloss_en: document.getElementById("vfEn").value.trim(),
+    commentary: document.getElementById("vfNote").value.trim(),
+  };
+  await fetch("/api/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  await runAnalyze();
+  alert("Saved as Verified!");
+}
+
+function copyTibExport(ci, fmt) { copyText(tabState.tibetan.analysis.clauses[ci].leipzig.exports[fmt], fmt); }
+function copyIndicExport(ci, fmt) { copyText(tabState.indic.analysis.indic_clauses[ci].leipzig.exports[fmt], fmt); }
+
+async function callAIOOV(ci) {
+  const c = tabState.tibetan.analysis.clauses[ci];
+  const missing = c.tokens.filter(t => !t.has_reference && !t.is_punct).map(t => t.stem);
+  const res = await fetch("/api/ai/oov", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clause_tibetan: c.tibetan, missing_terms: missing, known_tokens: c.tokens })
+  });
+  const data = await res.json();
+  updateTokenBadge(data.tokens_used || 0);
+  document.getElementById(`ai-out-bo-${ci}`).innerHTML =
+    `<div style="font-size:0.82rem; border-top:1px dashed var(--border); padding-top:6px;">
+      <b>AI OOV Fallback (${esc(data.source)}, ${data.tokens_used || 0} tokens):</b>
+      <pre style="white-space:pre-wrap; margin:4px 0;">${esc(JSON.stringify(data.resolved || data.message, null, 2))}</pre>
+    </div>`;
+}
+
+async function callAISmooth(ci) {
+  const c = tabState.tibetan.analysis.clauses[ci];
+  const summary = c.phrases.map(p => ({ bo: p.tibetan, role: p.label_zh }));
+  const res = await fetch("/api/ai/smooth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      clause_tibetan: c.tibetan,
+      phrases_summary: summary,
+      local_zh: c.local_translation_zh,
+      local_en: c.local_translation_en
+    })
+  });
+  const data = await res.json();
+  updateTokenBadge(data.tokens_used || 0);
+  const box = document.getElementById(`ai-out-bo-${ci}`);
+  if (data.translation_zh || data.translation_en) {
+    box.innerHTML = `<div style="border-top:1px dashed var(--border); padding-top:8px;">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--warn);">AI DRAFT (${esc(data.source)} · ${data.tokens_used || 0} tokens)</div>
+      <div><b>繁中流暢譯文：</b>${esc(data.translation_zh || '')}</div>
+      <div><b>English:</b> ${esc(data.translation_en || '')}</div>
+      <div style="margin-top:4px; font-size:0.84rem; color:var(--muted);"><b>註解：</b>${esc(data.commentary_zh || '')} ${esc(data.commentary_en || '')}</div>
+    </div>`;
+  } else {
+    box.innerHTML = `<div style="font-size:0.82rem; color:var(--warn);">${esc(data.message || 'AI not configured')}</div>`;
+  }
+}
+
+/* ================= GLOBAL CTRL+K SEARCH ================= */
+function openSearch() {
+  document.getElementById("searchModal").classList.add("open");
+  document.getElementById("searchInput").focus();
+}
+function closeSearch() { document.getElementById("searchModal").classList.remove("open"); }
+
+function jumpFromSearch(hw) {
+  closeSearch();
+  const isTib = /[\u0F00-\u0FFF]/.test(hw);
+  switchMode(isTib ? "tibetan" : "indic");
+  document.getElementById("inputText").value = hw;
+  runAnalyze();
+}
+
+async function runGlobalSearch() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (!q) return;
+  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  const box = document.getElementById("searchResults");
+  if (!data.hits.length) { box.innerHTML = "No matches."; return; }
+  box.innerHTML = data.hits.map(h => `
+    <div class="search-item" onclick='jumpFromSearch(${JSON.stringify(h.headword)})'>
+      <b>${esc(h.headword)}</b> <span style="color:var(--accent); font-size:0.78rem;">[${esc(h.dict)}]</span>
+      <div style="color:var(--muted); font-size:0.8rem;">${esc(h.short_gloss)}</div>
+    </div>`).join("");
+}
+
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
+  if (e.key === "Escape") closeSearch();
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runAnalyze();
+});
+document.getElementById("searchInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") runGlobalSearch();
+});
+
+loadStatus();
+</script>
+<!-- SABDA_POPUP_BODY_START -->
+<div id="sabdaWordPopup" class="sabda-popup" role="dialog" aria-label="Dictionary Pop-up">
+  <div id="sabdaPopupHdr" class="sabda-popup-hdr">
+    <div class="sabda-popup-title-wrap">
+      <span id="sabdaPopupTerm" class="sabda-popup-term"></span>
+      <span id="sabdaPopupBadge" class="sabda-popup-badge"></span>
+    </div>
+    <div class="sabda-popup-actions">
+      <button type="button" class="sabda-popup-btn" id="sabdaPopupPin" title="Send to Right Inspector">→ Sidebar</button>
+      <button type="button" class="sabda-popup-btn" id="sabdaPopupCopy" title="Copy selected word">Copy</button>
+      <button type="button" class="sabda-popup-btn" id="sabdaPopupClose" title="Close (Esc)">✕</button>
+    </div>
+  </div>
+  <div id="sabdaPopupMeta" class="sabda-popup-meta" style="display:none;"></div>
+  <div id="sabdaPopupTabs" class="sabda-popup-tabs"></div>
+  <div id="sabdaPopupBody" class="sabda-popup-body"></div>
+</div>
+<script>
+(() => {
+  const popup = document.getElementById("sabdaWordPopup");
+  const hdr = document.getElementById("sabdaPopupHdr");
+  const termEl = document.getElementById("sabdaPopupTerm");
+  const badgeEl = document.getElementById("sabdaPopupBadge");
+  const metaEl = document.getElementById("sabdaPopupMeta");
+  const tabsEl = document.getElementById("sabdaPopupTabs");
+  const bodyEl = document.getElementById("sabdaPopupBody");
+  const pinBtn = document.getElementById("sabdaPopupPin");
+  const copyBtn = document.getElementById("sabdaPopupCopy");
+  const closeBtn = document.getElementById("sabdaPopupClose");
+  const leftPane = document.getElementById("leftPane");
+  if (!popup || !leftPane) return;
+
+  const RE_TIB = /[ༀ-࿿]/;
+  const RE_INDIC_SCRIPT = /[ऀ-ॿက-႟฀-๿]/;
+  const RE_IAST = /[āīūṛṝḷḹēōṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸĒŌṂḤṄÑṬḌṆŚṢ]/;
+  const RE_CJK = /[一-鿿]/;
+  const RE_LATIN_WORD = /^[A-Za-zāīūṛṝḷḹēōṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸĒŌṂḤṄÑṬḌṆŚṢ'\-]+$/;
+
+  const lookupCache = new Map();
+  const MAX_CACHE = 500;
+  let popupData = null;
+  let popupQuery = "";
+  let popupTab = "";
+  let clickPopupOn = localStorage.getItem("sabda_click_popup") === "1";
+  let lastLeftClick = { x: 0, y: 0, ts: 0 };
+  let suppressNextClickUntil = 0;
+  let selTimer = null;
+
+  function escHtml(s) {
+    if (typeof esc === "function") return esc(s);
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function cacheSet(key, val) {
+    if (lookupCache.size >= MAX_CACHE) {
+      lookupCache.delete(lookupCache.keys().next().value);
+    }
+    lookupCache.set(key, val);
+  }
+
+  // Inject toolbar toggle pill cleanly without modifying existing HTML
+  const toolbar = document.querySelector("header .toolbar");
+  if (toolbar && !document.getElementById("sabdaPopupToggle")) {
+    const pill = document.createElement("button");
+    pill.id = "sabdaPopupToggle";
+    pill.type = "button";
+    pill.className = "pill" + (clickPopupOn ? " active" : "");
+    pill.title = "Toggle pop-up dictionary on word click (text drag-select always opens pop-up)";
+    const syncLbl = () => {
+      pill.textContent = clickPopupOn ? "Pop-up: ON" : "Pop-up: Select";
+      pill.classList.toggle("active", clickPopupOn);
+    };
+    syncLbl();
+    pill.addEventListener("click", () => {
+      clickPopupOn = !clickPopupOn;
+      localStorage.setItem("sabda_click_popup", clickPopupOn ? "1" : "0");
+      syncLbl();
+      if (!clickPopupOn) closePopup();
+    });
+    toolbar.appendChild(pill);
+  }
+
+  // Thin fetch wrapper: 0 ms client cache for /api/lookup + auto-popup on #leftPane word click
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function(input, init) {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    const method = (init && init.method ? init.method : "GET").toUpperCase();
+
+    if (urlStr.startsWith("/api/verify") && method === "POST") {
+      lookupCache.clear();
+      return origFetch(input, init);
+    }
+
+    const isLookup = method === "GET" && urlStr.startsWith("/api/lookup?");
+    if (isLookup && lookupCache.has(urlStr)) {
+      const cached = lookupCache.get(urlStr);
+      maybeOpenForClick(cached);
+      return new Response(JSON.stringify(cached), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const resp = await origFetch(input, init);
+    if (isLookup && resp.ok) {
+      try {
+        const data = await resp.clone().json();
+        cacheSet(urlStr, data);
+        maybeOpenForClick(data);
+      } catch (_) {}
+    }
+    return resp;
+  };
+
+  function maybeOpenForClick(data) {
+    if (!clickPopupOn) return;
+    const now = Date.now();
+    if (now < suppressNextClickUntil) return;
+    if (now - lastLeftClick.ts > 1600) return;
+    const q = data.stem || data.query || "";
+    showPopupData(data, q, lastLeftClick.x, lastLeftClick.y);
+  }
+
+  function cleanSelection(raw) {
+    let s = String(raw || "").replace(/\s+/g, " ").trim();
+    s = s.replace(/^[\s\u0F0B\u0F0C\u0F0D\u0F0E\u0F11\u0F14।॥။၊.,;:!?()\[\]{}【】〔〕「」『』"'“”‘’·•]+/, "");
+    s = s.replace(/[\s\u0F0B\u0F0C\u0F0D\u0F0E\u0F11\u0F14।॥။၊.,;:!?()\[\]{}【】〔〕「」『』"'“”‘’·•]+$/, "");
+    return s;
+  }
+
+  function detectSelectionMode(text) {
+    if (RE_TIB.test(text)) return "tibetan";
+    if (RE_INDIC_SCRIPT.test(text) || RE_IAST.test(text)) return "indic";
+    if (RE_CJK.test(text)) return "search";
+    const modeNow = typeof currentMode === "string" ? currentMode : "tibetan";
+    if (modeNow === "indic" && RE_LATIN_WORD.test(text)) return "indic";
+    return "search";
+  }
+
+  function countEntries(d) {
+    if (!d) return 0;
+    if (d.mode_tab === "search") return (d.hits || []).length;
+    const e = d.entries || {};
+    let n = 0;
+    for (const k of Object.keys(e)) {
+      if (Array.isArray(e[k])) n += e[k].length;
+    }
+    n += (d.local_commentaries || []).length;
+    return n;
+  }
+
+  async function lookupSelection(text, x, y) {
+    const mode = detectSelectionMode(text);
+    const langNow = typeof indicLang === "string" ? indicLang : "auto";
+    termEl.textContent = text;
+    badgeEl.textContent = mode === "tibetan" ? "藏文" : (mode === "indic" ? "梵巴" : "檢索");
+    metaEl.style.display = "none";
+    tabsEl.innerHTML = "";
+    bodyEl.innerHTML = `<div class="sabda-popup-empty">Searching…</div>`;
+    openPopupAt(x, y);
+
+    try {
+      let data = null;
+      if (mode === "tibetan" || mode === "indic") {
+        const url = mode === "tibetan"
+          ? `/api/lookup?mode=tibetan&term=${encodeURIComponent(text)}`
+          : `/api/lookup?mode=indic&term=${encodeURIComponent(text)}&lang=${encodeURIComponent(langNow)}`;
+        if (lookupCache.has(url)) {
+          data = lookupCache.get(url);
+        } else {
+          const r = await origFetch(url);
+          if (r.ok) {
+            data = await r.json();
+            cacheSet(url, data);
+          }
+        }
+      }
+
+      // Fallback to global FTS5 search if direct lookup has 0 hits or if CJK/English text was selected
+      if (!data || countEntries(data) === 0) {
+        const sUrl = `/api/search?q=${encodeURIComponent(text)}`;
+        let sData = lookupCache.get(sUrl);
+        if (!sData) {
+          const sr = await origFetch(sUrl);
+          if (sr.ok) {
+            sData = await sr.json();
+            cacheSet(sUrl, sData);
+          }
+        }
+        if (sData && (sData.hits || []).length > 0) {
+          data = { mode_tab: "search", query: text, hits: sData.hits };
+        }
+      }
+
+      if (data) {
+        showPopupData(data, text, x, y);
+      } else {
+        bodyEl.innerHTML = `<div class="sabda-popup-empty">No dictionary entries found for "${escHtml(text)}".</div>`;
+      }
+    } catch (err) {
+      bodyEl.innerHTML = `<div class="sabda-popup-empty">Lookup error: ${escHtml(err.message || err)}</div>`;
+    }
+  }
+
+  function openPopupAt(clientX, clientY) {
+    popup.classList.add("open");
+    const pad = 12;
+    const rect = popup.getBoundingClientRect();
+    const w = rect.width || 440;
+    const h = Math.min(rect.height || 340, window.innerHeight * 0.62);
+    let left = clientX + 14;
+    let top = clientY + 18;
+    if (left + w + pad > window.innerWidth) left = Math.max(pad, window.innerWidth - w - pad);
+    if (left < pad) left = pad;
+    if (top + h + pad > window.innerHeight) {
+      const above = clientY - h - 18;
+      top = above >= pad ? above : Math.max(pad, window.innerHeight - h - pad);
+    }
+    popup.style.left = `${Math.round(left)}px`;
+    popup.style.top = `${Math.round(top)}px`;
+  }
+
+  function closePopup() {
+    popup.classList.remove("open");
+  }
+
+  function showPopupData(d, queryText, x, y) {
+    popupData = d;
+    popupQuery = queryText || d.stem || d.query || "";
+    termEl.textContent = d.mode_tab === "indic" ? (d.query || popupQuery) : (d.stem || popupQuery);
+
+    if (d.mode_tab === "indic") {
+      badgeEl.textContent = d.verified ? "梵巴 · Verified" : "梵巴";
+    } else if (d.mode_tab === "tibetan") {
+      badgeEl.textContent = d.verified ? "藏文 · Verified" : "藏文";
+    } else {
+      badgeEl.textContent = `全文檢索 (${(d.hits || []).length})`;
+    }
+
+    // Meta strip (verb stems / Indic morph / compound sub-chips / verified summary)
+    const metaLines = [];
+    if (d.verified && (d.verified.gloss_zh || d.verified.gloss_en)) {
+      metaLines.push(`<div><b>Verified:</b> ${escHtml([d.verified.gloss_zh, d.verified.gloss_en].filter(Boolean).join(" / "))}</div>`);
+    }
+    if (d.mode_tab === "tibetan" && d.verb) {
+      const v = d.verb;
+      const stems = [v.present && `現:${v.present}`, v.past && `過:${v.past}`, v.future && `未:${v.future}`, v.imperative && `命:${v.imperative}`].filter(Boolean).join(" · ");
+      const tr = v.transitivity && v.transitivity !== "unknown" ? ` (${v.transitivity})` : "";
+      metaLines.push(`<div><b>動詞${escHtml(tr)}:</b> <span class="bo-text">${escHtml(stems)}</span></div>`);
+    }
+    if (d.mode_tab === "indic") {
+      const m = d.morph || {};
+      const morphBits = [m.tag, m.case_zh, m.case_en].filter(Boolean).join(" · ");
+      if (morphBits) metaLines.push(`<div><b>Grammar:</b> ${escHtml(morphBits)}</div>`);
+      if (d.tibetan_equivalents && d.tibetan_equivalents.length) {
+        metaLines.push(`<div><b>藏文對應:</b> <span class="bo-text">${escHtml(d.tibetan_equivalents.slice(0, 4).join(" / "))}</span></div>`);
+      }
+      if (d.components && d.components.length > 1) {
+        const chips = d.components.map(c => {
+          const target = c.lemma || c.surface || "";
+          return `<button type="button" class="sabda-popup-chip" data-subterm="${escHtml(target)}">${escHtml(c.surface || target)} → ${escHtml(target)}</button>`;
+        }).join("");
+        metaLines.push(`<div class="sabda-popup-cmpds">${chips}</div>`);
+      }
+    }
+    if (metaLines.length) {
+      metaEl.innerHTML = metaLines.join("");
+      metaEl.style.display = "block";
+    } else {
+      metaEl.style.display = "none";
+    }
+
+    // Build tabs
+    const tabs = getTabsForData(d);
+    if (!tabs.some(t => t.id === popupTab && t.count > 0)) {
+      const firstNonEmpty = tabs.find(t => t.count > 0);
+      popupTab = firstNonEmpty ? firstNonEmpty.id : (tabs[0] ? tabs[0].id : "");
+    }
+    renderPopupTabsAndBody(tabs);
+    pinBtn.style.display = d.mode_tab === "search" ? "none" : "inline-block";
+    openPopupAt(x, y);
+  }
+
+  function getTabsForData(d) {
+    if (d.mode_tab === "search") {
+      return [{ id: "hits", label: "檢索結果", count: (d.hits || []).length }];
+    }
+    const e = d.entries || {};
+    if (d.mode_tab === "indic") {
+      return [
+        { id: "zh_multi", label: "繁中/多語", count: (e.zh_multi || []).length },
+        { id: "en", label: "English", count: (e.en || []).length },
+        { id: "inflection", label: "變格/詞根", count: (e.inflection || []).length },
+        { id: "myanmar", label: "緬文巴利", count: (e.myanmar || []).length },
+        { id: "comm", label: "佛學註疏", count: (e.zh_commentary || []).length + (d.local_commentaries || []).length },
+      ];
+    }
+    return [
+      { id: "zh", label: "繁中", count: (e.zh || []).length },
+      { id: "en", label: "English", count: (e.en || []).length },
+      { id: "bo", label: "藏釋", count: (e.bo_commentary || []).length },
+      { id: "comm", label: "佛學/註疏", count: (e.multilingual || []).length + (e.zh_commentary || []).length + (e.sa_ref || []).length + (d.local_commentaries || []).length },
+    ];
+  }
+
+  function renderPopupTabsAndBody(tabs) {
+    tabsEl.innerHTML = tabs.map(t =>
+      `<button type="button" class="sabda-popup-tab ${popupTab === t.id ? "active" : ""}" data-ptab="${t.id}">${escHtml(t.label)} (${t.count})</button>`
+    ).join("");
+
+    const d = popupData;
+    if (!d) return;
+
+    const renderEntries = (arr, extraCls = "") => {
+      if (!arr || !arr.length) return `<div class="sabda-popup-empty">No entries in this tab.</div>`;
+      return arr.map(it => `
+        <div class="sabda-popup-entry">
+          <div class="sabda-popup-dict">${escHtml(it.dict)} <span style="font-weight:400; color:var(--muted);">(${escHtml(it.headword || "")})</span></div>
+          <div class="sabda-popup-text ${extraCls}">${escHtml(it.plain_text || it.short_gloss || "")}</div>
+        </div>`).join("");
+    };
+
+    if (d.mode_tab === "search") {
+      const hits = d.hits || [];
+      bodyEl.innerHTML = hits.length
+        ? hits.map(h => `
+          <div class="sabda-popup-entry">
+            <div class="sabda-popup-dict">${escHtml(h.dict || h.title || "")} <span style="font-weight:400; color:var(--muted);">(${escHtml(h.headword_raw || h.headword || "")})</span></div>
+            <div class="sabda-popup-text">${escHtml(h.short_gloss || h.plain_text || "")}</div>
+          </div>`).join("")
+        : `<div class="sabda-popup-empty">No matching dictionary entries.</div>`;
+      return;
+    }
+
+    const e = d.entries || {};
+    if (d.mode_tab === "indic") {
+      if (popupTab === "zh_multi") bodyEl.innerHTML = renderEntries(e.zh_multi);
+      else if (popupTab === "en") bodyEl.innerHTML = renderEntries(e.en);
+      else if (popupTab === "inflection") bodyEl.innerHTML = renderEntries(e.inflection);
+      else if (popupTab === "myanmar") bodyEl.innerHTML = renderEntries(e.myanmar, "indic-text");
+      else {
+        let out = renderEntries(e.zh_commentary);
+        if ((d.local_commentaries || []).length) {
+          out += d.local_commentaries.map(c =>
+            `<div class="sabda-popup-entry"><div class="sabda-popup-dict">${escHtml(c.file)}</div><div class="sabda-popup-text">${escHtml(c.excerpt)}</div></div>`
+          ).join("");
+        }
+        bodyEl.innerHTML = out;
+      }
+      return;
+    }
+
+    if (popupTab === "zh") bodyEl.innerHTML = renderEntries(e.zh);
+    else if (popupTab === "en") bodyEl.innerHTML = renderEntries(e.en);
+    else if (popupTab === "bo") bodyEl.innerHTML = renderEntries(e.bo_commentary, "bo-text");
+    else {
+      const combined = [].concat(e.multilingual || [], e.zh_commentary || [], e.sa_ref || []);
+      let out = renderEntries(combined);
+      if ((d.local_commentaries || []).length) {
+        out += d.local_commentaries.map(c =>
+          `<div class="sabda-popup-entry"><div class="sabda-popup-dict">${escHtml(c.file)}</div><div class="sabda-popup-text">${escHtml(c.excerpt)}</div></div>`
+        ).join("");
+      }
+      bodyEl.innerHTML = out;
+    }
+  }
+
+  // Tab switch & compound sub-chip clicks inside popup
+  tabsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ptab]");
+    if (!btn || !popupData) return;
+    popupTab = btn.getAttribute("data-ptab");
+    renderPopupTabsAndBody(getTabsForData(popupData));
+  });
+
+  metaEl.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-subterm]");
+    if (!chip) return;
+    const sub = chip.getAttribute("data-subterm");
+    if (!sub) return;
+    const r = popup.getBoundingClientRect();
+    lookupSelection(sub, r.left, r.top);
+  });
+
+  pinBtn.addEventListener("click", () => {
+    if (!popupData || popupData.mode_tab === "search") return;
+    try {
+      if (typeof currentTerm !== "undefined") currentTerm = popupData.stem || popupData.query || popupQuery;
+      if (typeof currentLookupData !== "undefined") currentLookupData = popupData;
+      if (typeof renderInspector === "function") renderInspector();
+    } catch (_) {}
+  });
+
+  copyBtn.addEventListener("click", () => {
+    const txt = termEl.textContent || popupQuery;
+    if (!txt) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => { copyBtn.textContent = "Copy"; }, 900);
+  });
+
+  closeBtn.addEventListener("click", closePopup);
+
+  // Track clicks on #leftPane & prevent drag-selection from triggering parent onclick
+  leftPane.addEventListener("click", (e) => {
+    if (Date.now() < suppressNextClickUntil) {
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
+    if (popup.classList.contains("open") && !e.target.closest(".tok-chip, .lp-col, .phrase-box, .cmpd-chip, [onclick]")) {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) closePopup();
+    }
+    lastLeftClick = { x: e.clientX, y: e.clientY, ts: Date.now() };
+  }, true);
+
+  // Drag / highlight text selection inside #leftPane -> instant pop-up lookup
+  leftPane.addEventListener("mouseup", (e) => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      if (!leftPane.contains(sel.anchorNode) || !leftPane.contains(sel.focusNode)) return;
+      const cleaned = cleanSelection(sel.toString());
+      if (!cleaned || cleaned.length > 80) return;
+      suppressNextClickUntil = Date.now() + 450;
+      let px = e.clientX;
+      let py = e.clientY;
+      try {
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) {
+          px = r.left;
+          py = r.bottom;
+        }
+      } catch (_) {}
+      lookupSelection(cleaned, px, py);
+    }, 45);
+  });
+
+  // Dismiss on Esc or outside click
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && popup.classList.contains("open")) closePopup();
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (!popup.classList.contains("open")) return;
+    if (popup.contains(e.target)) return;
+    if (leftPane.contains(e.target)) return; // allow clicking/selecting next word smoothly
+    closePopup();
+  });
+
+  // Draggable popup header
+  let dragState = null;
+  hdr.addEventListener("mousedown", (e) => {
+    if (e.target.closest("button")) return;
+    const r = popup.getBoundingClientRect();
+    dragState = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    e.preventDefault();
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!dragState) return;
+    const x = Math.max(6, Math.min(window.innerWidth - 80, e.clientX - dragState.dx));
+    const y = Math.max(6, Math.min(window.innerHeight - 40, e.clientY - dragState.dy));
+    popup.style.left = `${Math.round(x)}px`;
+    popup.style.top = `${Math.round(y)}px`;
+  });
+  document.addEventListener("mouseup", () => { dragState = null; });
+})();
+</script>
+<!-- SABDA_POPUP_BODY_END -->
+<!-- SABDA_AI_BODY_START -->
+<div id="sabdaAiBackdrop" class="sabda-ai-backdrop" role="dialog" aria-modal="true" aria-label="AI Assistant Settings">
+  <div class="sabda-ai-modal">
+    <div class="sabda-ai-hdr">
+      <h3>✨ AI Assistant Settings (Zero-Token Until Triggered)</h3>
+      <button type="button" class="btn sm" id="sabdaAiClose">✕</button>
+    </div>
+    <div class="sabda-ai-body">
+      <p class="sabda-ai-hint">
+        All local dictionary, grammar, sandhi &amp; compound analyses always use <b>0 AI tokens</b>.
+        Keys are saved locally in <code>data/ai_settings.json</code> (chmod 600) and drafts are cached in <code>runtime_cache.sqlite</code>.
+      </p>
+
+      <div id="sabdaAiGrid" class="sabda-ai-grid"></div>
+
+      <div class="sabda-ai-field">
+        <label>
+          <span>API Key <span id="sabdaAiSavedHint" style="font-weight:400; color:var(--ok);"></span></span>
+          <a id="sabdaAiKeyLink" href="#" target="_blank" rel="noopener" style="display:none;">Get API Key ↗</a>
+        </label>
+        <div class="sabda-ai-row">
+          <input id="sabdaAiKey" class="sabda-ai-input" type="password" autocomplete="off" placeholder="Paste API key..." />
+          <button type="button" class="btn sm" id="sabdaAiEye" title="Show / Hide">Show</button>
+          <button type="button" class="btn sm" id="sabdaAiClearKey" title="Remove stored key for this provider" style="display:none;">Clear</button>
+        </div>
+      </div>
+
+      <div class="sabda-ai-field">
+        <label>
+          <span>Model</span>
+          <button type="button" class="btn sm" id="sabdaAiFetchModels">↻ Fetch Models</button>
+        </label>
+        <div class="sabda-ai-row" style="margin-bottom:6px;">
+          <select id="sabdaAiModelSelect" class="sabda-ai-select"></select>
+        </div>
+        <input id="sabdaAiModelInput" class="sabda-ai-input" type="text" placeholder="Or type any exact model ID..." />
+      </div>
+
+      <div class="sabda-ai-field" id="sabdaAiBaseWrap" style="display:none;">
+        <label><span>Base URL (OpenAI-Compatible)</span></label>
+        <input id="sabdaAiBaseUrl" class="sabda-ai-input" type="text" placeholder="http://127.0.0.1:11434/v1" />
+      </div>
+
+      <div class="sabda-ai-two-col">
+        <div class="sabda-ai-field" style="margin-bottom:0;">
+          <label for="sabdaAiEffort"><span>⚡ Thinking Effort</span></label>
+          <select id="sabdaAiEffort" class="sabda-ai-select">
+            <option value="low">Low (Recommended · -70% tok)</option>
+            <option value="medium">Medium (Balanced)</option>
+            <option value="high">High (Deepest Reasoning)</option>
+          </select>
+        </div>
+        <div class="sabda-ai-field" style="margin-bottom:0;">
+          <label for="sabdaAiDetail"><span>📝 Commentary Style</span></label>
+          <select id="sabdaAiDetail" class="sabda-ai-select">
+            <option value="concise">Concise (Smooth + key notes)</option>
+            <option value="full">Full (Detailed philology)</option>
+          </select>
+        </div>
+      </div>
+      <p class="sabda-ai-hint" style="margin-top:-6px; margin-bottom:10px;">
+        💡 <b>Token Saver:</b> Switching the top display pill to <b>EN</b> automatically skips generating Chinese output (-40% output tokens), and <b>Smooth All Clauses</b> batches all lines into 1 call.
+      </p>
+
+      <div id="sabdaAiStatus" class="sabda-ai-status"></div>
+
+      <div class="sabda-ai-footer">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn sm" id="sabdaAiTest">Test Key</button>
+          <button type="button" class="btn sm" id="sabdaAiDisable">Local Only (Off)</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn sm" id="sabdaAiCancel">Cancel</button>
+          <button type="button" class="btn primary sm" id="sabdaAiSave">Save &amp; Activate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const backdrop = document.getElementById("sabdaAiBackdrop");
+  const closeBtn = document.getElementById("sabdaAiClose");
+  const cancelBtn = document.getElementById("sabdaAiCancel");
+  const gridEl = document.getElementById("sabdaAiGrid");
+  const keyInput = document.getElementById("sabdaAiKey");
+  const eyeBtn = document.getElementById("sabdaAiEye");
+  const clearKeyBtn = document.getElementById("sabdaAiClearKey");
+  const savedHint = document.getElementById("sabdaAiSavedHint");
+  const keyLink = document.getElementById("sabdaAiKeyLink");
+  const modelSel = document.getElementById("sabdaAiModelSelect");
+  const modelInput = document.getElementById("sabdaAiModelInput");
+  const fetchModelsBtn = document.getElementById("sabdaAiFetchModels");
+  const baseWrap = document.getElementById("sabdaAiBaseWrap");
+  const baseInput = document.getElementById("sabdaAiBaseUrl");
+  const effortSel = document.getElementById("sabdaAiEffort");
+  const detailSel = document.getElementById("sabdaAiDetail");
+  const statusEl = document.getElementById("sabdaAiStatus");
+  const testBtn = document.getElementById("sabdaAiTest");
+  const disableBtn = document.getElementById("sabdaAiDisable");
+  const saveBtn = document.getElementById("sabdaAiSave");
+  const leftPane = document.getElementById("leftPane");
+  if (!backdrop) return;
+
+  const PROVIDER_ORDER = ["gemini", "claude", "openai", "deepseek", "custom"];
+  let aiConfig = null;
+  let selectedProvider = localStorage.getItem("sabda_last_ai_provider") || "gemini";
+  let sessionTokens = 0;
+  let togglingMode = false;
+
+  function escHtml(s) {
+    if (typeof esc === "function") return esc(s);
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function getUiOutputLang() {
+    if (typeof currentLang === "string" && (currentLang === "zh" || currentLang === "en" || currentLang === "both")) {
+      return currentLang;
+    }
+    return "both";
+  }
+
+  function getBadgeEl() {
+    return document.querySelector("header .token-badge");
+  }
+
+  function findSavedProvider() {
+    if (!aiConfig || !aiConfig.providers) return "";
+    const pref = localStorage.getItem("sabda_last_ai_provider") || selectedProvider || "";
+    if (pref && aiConfig.providers[pref]) {
+      const p = aiConfig.providers[pref];
+      if (p.has_key || (!p.requires_key && p.saved_base_url)) return pref;
+    }
+    for (const id of PROVIDER_ORDER) {
+      const p = aiConfig.providers[id];
+      if (p && p.has_key) return id;
+    }
+    return "";
+  }
+
+  function ensureGearButton() {
+    const badge = getBadgeEl();
+    if (!badge || document.getElementById("sabdaAiGearBtn")) return;
+    const gear = document.createElement("button");
+    gear.id = "sabdaAiGearBtn";
+    gear.type = "button";
+    gear.className = "pill";
+    gear.textContent = "⚙";
+    gear.title = "AI Assistant Settings (Provider / Model / Token Saver)";
+    gear.style.padding = "4px 8px";
+    gear.addEventListener("click", () => openModal(""));
+    badge.insertAdjacentElement("afterend", gear);
+  }
+
+  function renderHeaderBadge() {
+    const badge = getBadgeEl();
+    if (!badge) return;
+    ensureGearButton();
+    const isConf = Boolean(aiConfig && aiConfig.configured);
+    const label = isConf ? (aiConfig.active_label || "AI") : "Local";
+    const model = isConf ? (aiConfig.active_model || "") : "";
+    const effort = (aiConfig && aiConfig.thinking_effort) || "low";
+    const savedId = findSavedProvider();
+    const savedLabel = savedId && aiConfig && aiConfig.providers[savedId] ? aiConfig.providers[savedId].label : "";
+    badge.textContent = isConf
+      ? `✦ ${label} · ${sessionTokens} Tokens`
+      : `Local · ${sessionTokens} Tokens`;
+    badge.classList.toggle("ai-active", isConf);
+    if (isConf) {
+      badge.title = `AI Active: ${label} (${model} · effort=${effort}) — Tap to switch to Local 0-Token Mode (click ⚙ for settings)`;
+    } else if (savedLabel) {
+      badge.title = `Local 0-Token Mode — Tap to switch ON ${savedLabel} (click ⚙ for settings)`;
+    } else {
+      badge.title = "Local 0-Token Mode — Tap to set Gemini / Claude / ChatGPT / DeepSeek API key";
+    }
+  }
+
+  function addSessionTokens(n) {
+    const add = Number(n) || 0;
+    if (add <= 0) return;
+    if (typeof window.updateTokenBadge === "function") {
+      window.updateTokenBadge(add);
+    } else {
+      sessionTokens += add;
+      renderHeaderBadge();
+    }
+  }
+
+  // Keep provider label intact even when existing updateTokenBadge(n) is called
+  if (typeof window.updateTokenBadge === "function") {
+    const origUpdate = window.updateTokenBadge;
+    window.updateTokenBadge = function(added) {
+      const n = Number(added) || 0;
+      if (n > 0) sessionTokens += n;
+      try { origUpdate(added); } catch (_) {}
+      renderHeaderBadge();
+    };
+  }
+
+  function setStatus(kind, msg) {
+    statusEl.className = "sabda-ai-status" + (kind ? " " + kind : "");
+    statusEl.textContent = msg || "";
+  }
+
+  function populateProviderGrid() {
+    if (!aiConfig || !aiConfig.providers) return;
+    gridEl.innerHTML = PROVIDER_ORDER.filter(id => aiConfig.providers[id]).map(id => {
+      const p = aiConfig.providers[id];
+      const dot = p.has_key ? `<span class="sabda-ai-dot" title="API key saved"></span>` : "";
+      const sel = id === selectedProvider ? " selected" : "";
+      return `<button type="button" class="sabda-ai-card${sel}" data-provider="${id}">
+        <span class="sabda-ai-card-name">${escHtml(p.label)} ${dot}</span>
+        <span class="sabda-ai-card-vendor">${escHtml(p.vendor)}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function populateProviderForm(pid) {
+    if (!aiConfig || !aiConfig.providers || !aiConfig.providers[pid]) return;
+    selectedProvider = pid;
+    const p = aiConfig.providers[pid];
+    populateProviderGrid();
+
+    keyInput.value = "";
+    keyInput.type = "password";
+    eyeBtn.textContent = "Show";
+    if (p.has_key) {
+      keyInput.placeholder = `Saved: ${p.masked_key} (leave blank to keep)`;
+      savedHint.textContent = `· Saved (${p.masked_key})`;
+      clearKeyBtn.style.display = "inline-block";
+    } else {
+      keyInput.placeholder = p.key_placeholder || "Paste API key...";
+      savedHint.textContent = "";
+      clearKeyBtn.style.display = "none";
+    }
+
+    if (p.key_url) {
+      keyLink.href = p.key_url;
+      keyLink.style.display = "inline";
+    } else {
+      keyLink.style.display = "none";
+    }
+
+    const savedModel = p.saved_model || p.default_model || "";
+    const labels = p.model_labels || {};
+    const models = Array.from(new Set([savedModel, ...(p.models || [])].filter(Boolean)));
+    modelSel.innerHTML = models.map(m => `<option value="${escHtml(m)}">${escHtml(labels[m] || m)}</option>`).join("");
+    modelSel.value = savedModel;
+    modelInput.value = savedModel;
+
+    baseWrap.style.display = pid === "custom" ? "block" : "none";
+    baseInput.value = p.saved_base_url || p.default_base_url || "";
+
+    if (effortSel) effortSel.value = aiConfig.thinking_effort || "low";
+    if (detailSel) detailSel.value = aiConfig.smooth_detail || "concise";
+  }
+
+  async function loadConfig() {
+    try {
+      const r = await fetch("/api/ai/config");
+      if (!r.ok) return;
+      aiConfig = await r.json();
+      if (aiConfig.active_provider && aiConfig.providers[aiConfig.active_provider]) {
+        selectedProvider = aiConfig.active_provider;
+        localStorage.setItem("sabda_last_ai_provider", selectedProvider);
+      }
+      renderHeaderBadge();
+      enableAllAiButtons();
+    } catch (_) {}
+  }
+
+  async function toggleLocalAiMode() {
+    if (togglingMode) return;
+    if (!aiConfig) await loadConfig();
+    if (!aiConfig) {
+      openModal("");
+      return;
+    }
+    togglingMode = true;
+    try {
+      if (aiConfig.configured) {
+        if (aiConfig.active_provider) {
+          localStorage.setItem("sabda_last_ai_provider", aiConfig.active_provider);
+        }
+        const r = await fetch("/api/ai/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ disable: true }),
+        });
+        if (r.ok) {
+          aiConfig = await r.json();
+          renderHeaderBadge();
+        }
+      } else {
+        const target = findSavedProvider();
+        if (!target) {
+          openModal("Select an AI provider (Gemini, Claude, ChatGPT, or DeepSeek) and paste your API key to activate.");
+          return;
+        }
+        const r = await fetch("/api/ai/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: target, api_key: "__KEEP__" }),
+        });
+        if (r.ok) {
+          aiConfig = await r.json();
+          selectedProvider = target;
+          localStorage.setItem("sabda_last_ai_provider", target);
+          renderHeaderBadge();
+          enableAllAiButtons();
+        }
+      }
+    } finally {
+      togglingMode = false;
+    }
+  }
+
+  async function openModal(hintMsg) {
+    await loadConfig();
+    if (aiConfig) populateProviderForm(selectedProvider);
+    setStatus(hintMsg ? "info" : "", hintMsg || "");
+    backdrop.classList.add("open");
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+  }
+
+  // Bind top badge = 1-tap Local <-> AI toggle
+  const badge = getBadgeEl();
+  if (badge) {
+    badge.addEventListener("click", () => toggleLocalAiMode());
+  }
+
+  gridEl.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-provider]");
+    if (!card) return;
+    setStatus("", "");
+    populateProviderForm(card.getAttribute("data-provider"));
+  });
+
+  modelSel.addEventListener("change", () => {
+    modelInput.value = modelSel.value;
+  });
+
+  eyeBtn.addEventListener("click", () => {
+    const show = keyInput.type === "password";
+    keyInput.type = show ? "text" : "password";
+    eyeBtn.textContent = show ? "Hide" : "Show";
+  });
+
+  closeBtn.addEventListener("click", closeModal);
+  cancelBtn.addEventListener("click", closeModal);
+  backdrop.addEventListener("mousedown", (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+  });
+
+  fetchModelsBtn.addEventListener("click", async () => {
+    setStatus("info", `Fetching available models for ${selectedProvider}…`);
+    fetchModelsBtn.disabled = true;
+    try {
+      const r = await fetch("/api/ai/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: selectedProvider,
+          api_key: keyInput.value.trim() || "__KEEP__",
+          base_url: baseInput.value.trim(),
+        }),
+      });
+      const d = await r.json();
+      if (d.ok && Array.isArray(d.models) && d.models.length) {
+        const p = (aiConfig && aiConfig.providers && aiConfig.providers[selectedProvider]) || {};
+        const labels = p.model_labels || {};
+        const cur = modelInput.value.trim();
+        const list = Array.from(new Set([cur, ...d.models].filter(Boolean)));
+        modelSel.innerHTML = list.map(m => `<option value="${escHtml(m)}">${escHtml(labels[m] || m)}</option>`).join("");
+        modelSel.value = cur || list[0];
+        setStatus("ok", `Loaded ${d.models.length} models from ${selectedProvider}.`);
+      } else {
+        setStatus("err", d.error || "Could not fetch model list.");
+      }
+    } catch (err) {
+      setStatus("err", String(err.message || err));
+    } finally {
+      fetchModelsBtn.disabled = false;
+    }
+  });
+
+  testBtn.addEventListener("click", async () => {
+    const model = modelInput.value.trim() || modelSel.value;
+    setStatus("info", `Testing ${selectedProvider} (${model})…`);
+    testBtn.disabled = true;
+    try {
+      const r = await fetch("/api/ai/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: selectedProvider,
+          model,
+          api_key: keyInput.value.trim() || "__KEEP__",
+          base_url: baseInput.value.trim(),
+        }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        if (d.tokens_used) {
+          sessionTokens += Number(d.tokens_used) || 0;
+          renderHeaderBadge();
+        }
+        setStatus("ok", `✓ Connected to ${d.model} (${d.latency_ms} ms · ${d.tokens_used || 0} tokens). Click "Save & Activate" to use it.`);
+      } else {
+        setStatus("err", `Connection failed: ${d.error || "Unknown error"}`);
+      }
+    } catch (err) {
+      setStatus("err", `Connection error: ${err.message || err}`);
+    } finally {
+      testBtn.disabled = false;
+    }
+  });
+
+  clearKeyBtn.addEventListener("click", async () => {
+    const r = await fetch("/api/ai/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: selectedProvider, clear_key: true }),
+    });
+    if (r.ok) {
+      aiConfig = await r.json();
+      populateProviderForm(selectedProvider);
+      renderHeaderBadge();
+      setStatus("info", `Cleared saved key for ${selectedProvider}.`);
+    }
+  });
+
+  disableBtn.addEventListener("click", async () => {
+    const r = await fetch("/api/ai/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        disable: true,
+        thinking_effort: effortSel ? effortSel.value : "low",
+        smooth_detail: detailSel ? detailSel.value : "concise",
+      }),
+    });
+    if (r.ok) {
+      aiConfig = await r.json();
+      renderHeaderBadge();
+      setStatus("info", "Switched to Local-Only (0 Tokens). Your saved keys are kept for later.");
+      setTimeout(closeModal, 600);
+    }
+  });
+
+  saveBtn.addEventListener("click", async () => {
+    const p = aiConfig && aiConfig.providers && aiConfig.providers[selectedProvider];
+    const enteredKey = keyInput.value.trim();
+    if (p && p.requires_key && !enteredKey && !p.has_key) {
+      setStatus("err", `Please paste your ${p.label} API key before saving.`);
+      keyInput.focus();
+      return;
+    }
+    const model = modelInput.value.trim() || modelSel.value;
+    saveBtn.disabled = true;
+    try {
+      const r = await fetch("/api/ai/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: selectedProvider,
+          model,
+          api_key: enteredKey || "__KEEP__",
+          base_url: baseInput.value.trim(),
+          thinking_effort: effortSel ? effortSel.value : "low",
+          smooth_detail: detailSel ? detailSel.value : "concise",
+        }),
+      });
+      const d = await r.json();
+      if (r.ok) {
+        aiConfig = d;
+        localStorage.setItem("sabda_last_ai_provider", selectedProvider);
+        populateProviderForm(selectedProvider);
+        renderHeaderBadge();
+        enableAllAiButtons();
+        setStatus("ok", `✓ Saved ${aiConfig.active_label} (${aiConfig.active_model} · effort=${aiConfig.thinking_effort}).`);
+        setTimeout(closeModal, 650);
+      } else {
+        setStatus("err", d.detail || "Failed to save AI settings.");
+      }
+    } catch (err) {
+      setStatus("err", String(err.message || err));
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  // Intercept /api/ai/smooth to auto-inject UI `output_lang` (zh/en/both) for token savings,
+  // and auto-open settings modal if any AI endpoint reports `unconfigured`.
+  const prevFetch = window.fetch.bind(window);
+  window.fetch = async function(input, init) {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    let effInit = init;
+    if (urlStr === "/api/ai/smooth" && init && typeof init.body === "string") {
+      try {
+        const bodyObj = JSON.parse(init.body);
+        if (bodyObj && !bodyObj.output_lang) {
+          bodyObj.output_lang = getUiOutputLang();
+          effInit = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+        }
+      } catch (_) {}
+    }
+    const resp = await prevFetch(input, effInit);
+    if (resp.ok && (urlStr.startsWith("/api/ai/smooth") || urlStr.startsWith("/api/ai/oov"))) {
+      try {
+        const data = await resp.clone().json();
+        if (data && data.status === "unconfigured") {
+          openModal("Select an AI provider (Gemini, Claude, ChatGPT, or DeepSeek) and save your API key to activate AI Smooth & Commentary.");
+        } else if (data && data.tokens_used && typeof window.updateTokenBadge !== "function") {
+          sessionTokens += Number(data.tokens_used) || 0;
+          renderHeaderBadge();
+        }
+      } catch (_) {}
+    }
+    return resp;
+  };
+
+  let mutating = false;
+
+  function renderDraftHtml(d) {
+    const lang = getUiOutputLang();
+    const tokLbl = d.source === "cache_zero_token" ? "0 tokens · cache" : `${d.tokens_used || 0} tokens`;
+    let html = `<div class="sabda-ai-draft-hdr">AI DRAFT (${escHtml(d.source || d.model || "AI")} · ${tokLbl})</div>`;
+    if (lang !== "en" && d.translation_zh) html += `<div><b>繁中譯文：</b>${escHtml(d.translation_zh)}</div>`;
+    if (lang !== "zh" && d.translation_en) html += `<div><b>EN:</b> ${escHtml(d.translation_en)}</div>`;
+    if (lang !== "en" && d.commentary_zh) html += `<div style="margin-top:5px; color:var(--muted);"><b>註釋：</b>${escHtml(d.commentary_zh)}</div>`;
+    if (lang !== "zh" && d.commentary_en) html += `<div style="margin-top:3px; color:var(--muted);"><b>Note:</b> ${escHtml(d.commentary_en)}</div>`;
+    return html;
+  }
+
+  function buildIndicTokenSummary(c) {
+    return (c.tokens || []).map(t => ({
+      original: t.original,
+      iast: t.iast,
+      tag: t.tag,
+      gloss_zh: t.gloss_zh,
+      gloss_en: t.gloss_en,
+      components: (t.components || []).map(cp => ({
+        form: cp.form,
+        lemma: cp.lemma,
+        tag: cp.tag,
+        gloss_zh: cp.gloss_zh,
+        gloss_en: cp.gloss_en,
+      })),
+    }));
+  }
+
+  function buildTibetanPhraseSummary(c) {
+    return (c.phrases || []).map(p => ({
+      role: p.role_en || p.case_en || p.role || "",
+      tokens: (p.tokens || []).filter(t => !t.is_punct).map(t => ({
+        stem: t.stem,
+        gloss_zh: t.gloss_zh,
+        gloss_en: t.gloss_en,
+        verb: t.verb ? { primary_tense: t.verb.primary_tense, lemma: t.verb.lemma } : null,
+      })),
+    }));
+  }
+
+  // Ensure AI Smooth buttons are active on EVERY clause (both top clause header & bottom actions)
+  function enableAllAiButtons() {
+    if (!leftPane || mutating) return;
+    mutating = true;
+    try {
+      leftPane.querySelectorAll("button").forEach(btn => {
+        const oc = btn.getAttribute("onclick") || "";
+        if (oc.includes("Smooth") || btn.textContent.includes("AI Smooth")) {
+          btn.disabled = false;
+        } else if (oc.includes("OOV") && !btn.textContent.includes("(0)")) {
+          btn.disabled = false;
+        }
+      });
+      injectIndicSmoothButtons();
+      injectClauseHeaderSmoothButtons();
+      injectSmoothAllBar();
+    } finally {
+      mutating = false;
+    }
+  }
+
+  function injectIndicSmoothButtons() {
+    if (!leftPane) return;
+    leftPane.querySelectorAll(".clause-actions").forEach(bar => {
+      if (bar.querySelector(".sabda-indic-smooth-btn")) return;
+      const typstBtn = bar.querySelector('button[onclick*="copyIndicExport"]');
+      if (!typstBtn) return;
+      const m = (typstBtn.getAttribute("onclick") || "").match(/copyIndicExport\((\d+)/);
+      if (!m) return;
+      const ci = Number(m[1]);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn sm sabda-indic-smooth-btn";
+      btn.textContent = "✨ AI Smooth & Commentary";
+      btn.addEventListener("click", () => runIndicAiSmooth(ci, bar, btn));
+      bar.appendChild(btn);
+    });
+  }
+
+  function injectClauseHeaderSmoothButtons() {
+    if (!leftPane) return;
+    leftPane.querySelectorAll(".card").forEach(card => {
+      const h2 = card.querySelector("h2");
+      const bar = card.querySelector(".clause-actions");
+      if (!h2 || !bar || h2.querySelector(".sabda-clause-hdr-btn")) return;
+
+      const tibBtn = bar.querySelector('button[onclick*="callAISmooth"]');
+      const indBtn = bar.querySelector(".sabda-indic-smooth-btn");
+      let mode = "";
+      let ci = -1;
+      if (tibBtn) {
+        const m = (tibBtn.getAttribute("onclick") || "").match(/callAISmooth\((\d+)/);
+        if (m) { mode = "tibetan"; ci = Number(m[1]); }
+      } else if (indBtn) {
+        const typstBtn = bar.querySelector('button[onclick*="copyIndicExport"]');
+        const m = typstBtn && (typstBtn.getAttribute("onclick") || "").match(/copyIndicExport\((\d+)/);
+        if (m) { mode = "indic"; ci = Number(m[1]); }
+      }
+      if (!mode || ci < 0) return;
+
+      h2.classList.add("sabda-clause-hdr");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn sm sabda-clause-hdr-btn";
+      btn.setAttribute("data-smooth-mode", mode);
+      btn.setAttribute("data-smooth-ci", String(ci));
+      btn.textContent = "✨ AI Smooth & Commentary";
+      btn.addEventListener("click", async () => {
+        if (!aiConfig || !aiConfig.configured) {
+          openModal("Choose Gemini, Claude, ChatGPT, or DeepSeek and save your API key to activate AI Smooth & Commentary.");
+          return;
+        }
+        if (mode === "tibetan") {
+          if (typeof window.callAISmooth === "function") {
+            btn.disabled = true;
+            try {
+              await window.callAISmooth(ci);
+              const out = document.getElementById(`ai-out-bo-${ci}`);
+              if (out) out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } finally {
+              btn.disabled = false;
+            }
+          } else if (tibBtn) {
+            tibBtn.click();
+          }
+        } else {
+          await runIndicAiSmooth(ci, bar, btn);
+        }
+      });
+      h2.appendChild(btn);
+    });
+  }
+
+  function ensureIndicOutBox(ci) {
+    const hdrBtn = leftPane && leftPane.querySelector(`.sabda-clause-hdr-btn[data-smooth-mode="indic"][data-smooth-ci="${ci}"]`);
+    const card = hdrBtn ? hdrBtn.closest(".card") : null;
+    if (!card) return null;
+    const bar = card.querySelector(".clause-actions");
+    let outBox = card.querySelector(`.sabda-indic-smooth-out[data-ci="${ci}"]`);
+    if (!outBox && bar) {
+      outBox = document.createElement("div");
+      outBox.className = "sabda-ai-draft sabda-indic-smooth-out";
+      outBox.setAttribute("data-ci", String(ci));
+      bar.insertAdjacentElement("beforebegin", outBox);
+    }
+    return outBox;
+  }
+
+  function injectSmoothAllBar() {
+    if (!leftPane) return;
+    const existing = leftPane.querySelector(".sabda-smooth-all-bar");
+    const hdrBtns = Array.from(leftPane.querySelectorAll(".card h2 .sabda-clause-hdr-btn"));
+    if (hdrBtns.length < 2) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "sabda-smooth-all-bar";
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "btn sm sabda-clause-hdr-btn";
+    allBtn.textContent = `✨ AI Smooth All Clauses (${hdrBtns.length} · 1 Call)`;
+    allBtn.title = "Batch all clauses into a single token-saving AI request with cross-clause context";
+    allBtn.addEventListener("click", () => runBatchSmoothAll(allBtn));
+    wrap.appendChild(allBtn);
+    const firstCard = leftPane.querySelector(".card");
+    if (firstCard) leftPane.insertBefore(wrap, firstCard);
+  }
+
+  async function runBatchSmoothAll(allBtn) {
+    if (!aiConfig || !aiConfig.configured) {
+      openModal("Choose Gemini, Claude, ChatGPT, or DeepSeek and save your API key to activate AI Smooth & Commentary.");
+      return;
+    }
+    const hdrBtns = Array.from(leftPane.querySelectorAll(".card h2 .sabda-clause-hdr-btn"));
+    if (!hdrBtns.length) return;
+    const mode = hdrBtns[0].getAttribute("data-smooth-mode") || "tibetan";
+    const outputLang = getUiOutputLang();
+
+    let clausesPayload = [];
+    if (mode === "indic") {
+      const list = (typeof tabState !== "undefined" && tabState.indic && tabState.indic.analysis && tabState.indic.analysis.indic_clauses) || [];
+      clausesPayload = list.map((c, ci) => ({
+        index: ci,
+        clause_tibetan: c.original || c.iast || "",
+        phrases_summary: buildIndicTokenSummary(c),
+        local_zh: c.local_translation_zh || "",
+        local_en: c.local_translation_en || "",
+      }));
+    } else {
+      const list = (typeof tabState !== "undefined" && tabState.tibetan && tabState.tibetan.analysis && tabState.tibetan.analysis.clauses) || [];
+      clausesPayload = list.map((c, ci) => ({
+        index: ci,
+        clause_tibetan: c.tibetan || "",
+        phrases_summary: buildTibetanPhraseSummary(c),
+        local_zh: c.local_translation_zh || "",
+        local_en: c.local_translation_en || "",
+      }));
+    }
+    if (!clausesPayload.length) return;
+
+    allBtn.disabled = true;
+    const origTxt = allBtn.textContent;
+    allBtn.textContent = `Batch smoothing ${clausesPayload.length} clauses (1 call)…`;
+
+    // Show loading banner in every clause
+    clausesPayload.forEach(cl => {
+      if (mode === "indic") {
+        const box = ensureIndicOutBox(cl.index);
+        if (box) box.innerHTML = `<div class="sabda-ai-draft-hdr">Batch smoothing all clauses (1 token-saving call)…</div>`;
+      } else {
+        const box = document.getElementById(`ai-out-bo-${cl.index}`);
+        if (box) box.innerHTML = `<div class="sabda-ai-draft"><div class="sabda-ai-draft-hdr">Batch smoothing all clauses (1 token-saving call)…</div></div>`;
+      }
+    });
+
+    try {
+      const r = await fetch("/api/ai/smooth_batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clauses: clausesPayload,
+          lang_mode: mode,
+          output_lang: outputLang,
+        }),
+      });
+      const d = await r.json();
+      if (d.tokens_used) addSessionTokens(d.tokens_used);
+
+      if (d.status === "unconfigured") {
+        clausesPayload.forEach(cl => {
+          if (mode === "indic") {
+            const box = ensureIndicOutBox(cl.index);
+            if (box) box.remove();
+          } else {
+            const box = document.getElementById(`ai-out-bo-${cl.index}`);
+            if (box) box.innerHTML = "";
+          }
+        });
+        return;
+      }
+
+      if (d.status === "error" && (!Array.isArray(d.items) || !d.items.length)) {
+        const errHtml = `<div class="sabda-ai-draft-hdr">AI ERROR</div><div>${escHtml(d.message || "Batch smooth failed")}</div>`;
+        clausesPayload.forEach(cl => {
+          if (mode === "indic") {
+            const box = ensureIndicOutBox(cl.index);
+            if (box) box.innerHTML = errHtml;
+          } else {
+            const box = document.getElementById(`ai-out-bo-${cl.index}`);
+            if (box) box.innerHTML = `<div class="sabda-ai-draft">${errHtml}</div>`;
+          }
+        });
+        return;
+      }
+
+      (d.items || []).forEach(item => {
+        const ci = Number(item.index);
+        const inner = item.status === "error"
+          ? `<div class="sabda-ai-draft-hdr">AI ERROR</div><div>${escHtml(item.message || "Unknown error")}</div>`
+          : renderDraftHtml(item);
+        if (mode === "indic") {
+          const box = ensureIndicOutBox(ci);
+          if (box) box.innerHTML = inner;
+        } else {
+          const box = document.getElementById(`ai-out-bo-${ci}`);
+          if (box) box.innerHTML = `<div class="sabda-ai-draft">${inner}</div>`;
+        }
+      });
+    } catch (err) {
+      const errHtml = `<div class="sabda-ai-draft-hdr">AI ERROR</div><div>${escHtml(err.message || err)}</div>`;
+      clausesPayload.forEach(cl => {
+        if (mode === "indic") {
+          const box = ensureIndicOutBox(cl.index);
+          if (box) box.innerHTML = errHtml;
+        } else {
+          const box = document.getElementById(`ai-out-bo-${cl.index}`);
+          if (box) box.innerHTML = `<div class="sabda-ai-draft">${errHtml}</div>`;
+        }
+      });
+    } finally {
+      allBtn.textContent = origTxt;
+      allBtn.disabled = false;
+    }
+  }
+
+  async function runIndicAiSmooth(ci, bar, btn) {
+    if (!aiConfig || !aiConfig.configured) {
+      openModal("Choose Gemini, Claude, ChatGPT, or DeepSeek and save your API key to activate AI Smooth & Commentary.");
+      return;
+    }
+    const analysis = typeof tabState !== "undefined" && tabState.indic ? tabState.indic.analysis : null;
+    const c = analysis && analysis.indic_clauses ? analysis.indic_clauses[ci] : null;
+    if (!c) return;
+
+    const card = bar.closest(".card") || bar.parentElement;
+    let outBox = card.querySelector(`.sabda-indic-smooth-out[data-ci="${ci}"]`);
+    if (!outBox) {
+      outBox = document.createElement("div");
+      outBox.className = "sabda-ai-draft sabda-indic-smooth-out";
+      outBox.setAttribute("data-ci", String(ci));
+      bar.insertAdjacentElement("beforebegin", outBox);
+    }
+    outBox.innerHTML = `<div class="sabda-ai-draft-hdr">Generating AI Smooth &amp; Commentary…</div>`;
+    outBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    btn.disabled = true;
+
+    try {
+      const r = await fetch("/api/ai/smooth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clause_tibetan: c.original || c.iast || "",
+          phrases_summary: buildIndicTokenSummary(c),
+          local_zh: c.local_translation_zh || "",
+          local_en: c.local_translation_en || "",
+          lang_mode: "indic",
+          output_lang: getUiOutputLang(),
+        }),
+      });
+      const d = await r.json();
+      if (d.tokens_used) addSessionTokens(d.tokens_used);
+
+      if (d.status === "error") {
+        outBox.innerHTML = `<div class="sabda-ai-draft-hdr">AI ERROR</div><div>${escHtml(d.message || "Unknown error")}</div>`;
+      } else if (d.status === "unconfigured") {
+        outBox.remove();
+      } else {
+        outBox.innerHTML = renderDraftHtml(d);
+      }
+    } catch (err) {
+      outBox.innerHTML = `<div class="sabda-ai-draft-hdr">AI ERROR</div><div>${escHtml(err.message || err)}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  if (leftPane) {
+    const mo = new MutationObserver(() => enableAllAiButtons());
+    mo.observe(leftPane, { childList: true, subtree: true });
+  }
+
+  // Initial sync on load
+  document.querySelectorAll("header .toolbar button, header .toolbar .pill").forEach(el => {
+    if (el.textContent && el.textContent.trim() === "繁中") el.style.display = "none";
+  });
+  if (typeof currentLang === "string" && currentLang === "zh" && typeof window.setLang === "function") {
+    try { window.setLang("both"); } catch (_) {}
+  }
+
+  loadConfig();
+})();
+</script>
+<!-- SABDA_AI_BODY_END -->
+</body>
+</html>

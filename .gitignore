@@ -1,0 +1,37 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Runtime logs & local caches
+logs/
+*.log
+data/*.cache
+data/runtime_cache.sqlite*
+
+# Private user API keys (NEVER commit)
+data/ai_settings.json
+.env
+
+# Large / copyrighted local dictionary binaries & compiled SQLite shards
+data/mdx/
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.sqlite.compact
+data/sqlite_backup_*/
+data/verified_corpus.sqlite*
+
+# User commentaries (keep folder via .gitkeep)
+data/commentaries/*
+!data/commentaries/.gitkeep
+
+# Backups, OS clutter, build artifacts
+*.bak
+.DS_Store
+Thumbs.db
+dist/
+*.zip
+*.tar.gz

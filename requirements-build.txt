@@ -1,0 +1,3 @@
+# Optional dependencies for building SQLite shards from your local .mdx dictionaries
+beautifulsoup4>=4.12.0
+mdict-utils>=0.1.14
