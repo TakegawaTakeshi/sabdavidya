@@ -119,15 +119,24 @@ def normalize_headword(key: str) -> tuple[str, str, str]:
     return norm, ascii_fold(norm), ""
 
 
-def html_to_plain(html: str) -> str:
-    if "<" not in html:
-        return WS_RE.sub(" ", html).strip()
-    if "&" not in html and "<style" not in html.lower() and "<script" not in html.lower():
-        return WS_RE.sub(" ", HTML_TAG_RE.sub(" ", html)).strip()
-    soup = BeautifulSoup(html, "lxml")
-    for bad in soup(["style", "script"]):
-        bad.decompose()
-    return WS_RE.sub(" ", soup.get_text(" ")).strip()
+import html as _html_mod
+
+_LI_SEP_RE = re.compile(r"</li\s*>\s*<li\b", re.I)
+_SEC_SEP_RE = re.compile(r'<div\s+class="(?:p-sec|bpe-section)\b', re.I)
+_STYLE_SCRIPT_RE = re.compile(r"<(style|script)\b[^>]*>.*?</\1>", re.I | re.S)
+
+
+def html_to_plain(html_str: str) -> str:
+    if "<" not in html_str:
+        return WS_RE.sub(" ", _html_mod.unescape(html_str) if "&" in html_str else html_str).strip()
+    prepped = _LI_SEP_RE.sub(" ; <li", html_str)
+    prepped = _SEC_SEP_RE.sub(' || <div class="sec-mark', prepped)
+    if "<style" in prepped.lower() or "<script" in prepped.lower():
+        prepped = _STYLE_SCRIPT_RE.sub(" ", prepped)
+    plain = HTML_TAG_RE.sub(" ", prepped)
+    if "&" in plain:
+        plain = _html_mod.unescape(plain)
+    return WS_RE.sub(" ", plain).strip()
 
 
 def make_short_gloss(plain: str, headword: str, max_len: int = 120) -> str:
@@ -305,22 +314,29 @@ def index_mdx(
     raw_pairs: list[tuple[str, str]] = []
     links: list[tuple[str, str]] = []
 
+    expand_links = bool(cfg.get("expand_links", True))
+    require_html_any = [str(x) for x in (cfg.get("require_html_any") or []) if x]
+
     for k_bytes, v_bytes in mdx.items():
         key = decode_bytes(k_bytes).strip()
         val = decode_bytes(v_bytes).strip()
         if not key or key.startswith("##") or key.startswith("0000"):
             continue
         if val.startswith("@@@LINK="):
-            links.append((key, val[len("@@@LINK="):].strip()))
+            if expand_links:
+                links.append((key, val[len("@@@LINK="):].strip()))
         else:
+            if require_html_any and not any(tok in val for tok in require_html_any):
+                continue
             raw_pairs.append((key, val))
-            if key not in direct_map:
+            if expand_links and key not in direct_map:
                 direct_map[key] = val
 
-    for src_key, target_key in links:
-        resolved = direct_map.get(target_key)
-        if resolved:
-            raw_pairs.append((src_key, resolved))
+    if expand_links:
+        for src_key, target_key in links:
+            resolved = direct_map.get(target_key)
+            if resolved:
+                raw_pairs.append((src_key, resolved))
 
     convert_s2t = bool(cfg.get("convert_to_hant", False))
     harvest_verbs = bool(cfg.get("harvest_verbs", False)) and verb_records is not None

@@ -17,7 +17,7 @@
 ### Tab 2 · Sanskrit & Pāli (`संस्कृत / Pāli · 梵巴`)
 - **Multi-Script Transliteration (0 tokens)**: Devanagari, Burmese, Thai, IAST, and Harvard-Kyoto → synchronized **IAST**, **Harvard-Kyoto**, and **IPA**.
 - **Sandhi & Samāsa Compound Splitter**: Sub-millisecond DP/trie splitter with LRU cache covering vowel/visarga/consonant sandhi and multi-member Buddhist compounds (e.g., `samantaspharaṇatviṣe` → `samanta + spharaṇa + tviṣe [DAT.SG]`).
-- **Cross-Script & Cross-Tradition Lookup**: Sanskrit / Pāli shards + Buddhist Chinese references + Tibetan equivalents.
+- **Unified Multi-Tradition Lookup**: Native support for **`pali_sanskrit_thai_english.mdx`** (DPD + PTS Bhumibol + E-Tipitaka + ThaiPaliNewGen + Thai→Pāli) and **`burmese_pali_english.mdx`** (U Hote Sein Burmese–Pāli–English), automatically routing entries into **English (DPD)**, **泰文巴利 (Thai)**, **緬文巴利 (Burmese)**, **繁中/多語**, and displaying **Sanskrit cognates (`梵文對應`)** & **Tibetan equivalents (`藏文對應`)**.
 
 ### Interactive Workbench UI
 - **Floating Pop-up Dictionary**: Drag-select or double-click any word fragment in the analysis pane for an instant draggable dictionary pop-up with 0 ms client cache and **→ Sidebar** pin.

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -24,6 +25,7 @@ from server.indic_splitter import (
 )
 from server.indic_translit import (
     TranslitResult,
+    ascii_fold,
     iast_to_hk,
     iast_to_ipa,
     transliterate_indic,
@@ -126,6 +128,34 @@ ZH_GRAMMAR_NOISE = {
 }
 
 
+THAI_OR_MYANMAR_RE = re.compile(r"[\u0E00-\u0E7F\u1000-\u109F]")
+
+# Exact section titles produced by pali_sanskrit_thai_english.mdx & burmese_pali_english.mdx
+_UNIFIED_SECTION_SPECS: Tuple[Tuple[str, str, str], ...] = (
+    ("Pāli → English & Sanskrit · Digital Pāḷi Dictionary", "en", "Digital Pāḷi Dictionary (DPD)"),
+    ("Pāli → Thai & Sanskrit · PTS Bhumibol", "thai", "PTS Bhumibol (Pāli–Thai)"),
+    ("Pāli → Thai & Sanskrit · E-Tipitaka", "thai", "E-Tipitaka (Pāli–Thai)"),
+    ("Pāli → Thai · ThaiPaliNewGen", "thai", "ThaiPaliNewGen (Pāli–Thai)"),
+    ("Sanskrit → Pāli & English Cognates · DPD", "en", "DPD (Sanskrit → Pāli Cognates)"),
+    ("Thai → Pāli", "thai", "Thai → Pāli"),
+    ("English → Pāli & Sanskrit · DPD", "_skip", ""),
+    ("Pāli → Burmese & English · U Hote Sein", "myanmar", "U Hote Sein (Pāli–Burmese–EN)"),
+    ("Burmese → English & Pāli · U Hote Sein", "myanmar", "U Hote Sein (Burmese–EN–Pāli)"),
+    ("Burmese → English · Ornagai", "myanmar", "Ornagai (Burmese–EN)"),
+    ("English → Burmese · MCF NLP", "_skip", ""),
+    ("English → Burmese · Ornagai", "_skip", ""),
+    ("Burmese & Pāli Equivalents · U Hote Sein", "_skip", ""),
+)
+
+_UNIFIED_SEC_RE = re.compile(
+    "(?:" + "|".join(re.escape(title) for title, _, _ in _UNIFIED_SECTION_SPECS) + ")"
+)
+_UNIFIED_SEC_MAP: Dict[str, Tuple[str, str]] = {
+    title: (bucket, label) for title, bucket, label in _UNIFIED_SECTION_SPECS
+}
+_DPD_SKT_RE = re.compile(r"\bSkt\s+([A-Za-zāīūṛṝḷḹṅñṭḍṇśṣṃḥ\-]{2,40})")
+
+
 def strip_html(raw: str) -> str:
     if not raw:
         return ""
@@ -136,8 +166,10 @@ def strip_html(raw: str) -> str:
 
 def classify_dict_bucket(dict_name: str, shard: str) -> str:
     low = (dict_name or "").lower()
-    if "myanmar" in low or "緬" in low:
+    if any(k in low for k in ("myanmar", "burmese", "u hote sein", "ornagai", "緬")):
         return "myanmar"
+    if any(k in low for k in ("thai", "bhumibol", "etipitaka", "泰")):
+        return "thai"
     if _is_inflection_dict_name(low) or "dhātupāṭha" in low or "dhatupatha" in low:
         return "inflection"
     if any(k in low for k in ("佛光", "法相", "阿毗達磨", "天台", "法門名義", "岩波")):
@@ -147,6 +179,59 @@ def classify_dict_bucket(dict_name: str, shard: str) -> str:
     if shard == "buddhist_ref":
         return "zh_multi"
     return "en"
+
+
+def _expand_unified_entry(shard_name: str, dname: str, hw: str, plain: str) -> List[dict]:
+    """
+    Split multi-section PTES (DPD + PTS Bhumibol + E-Tipitaka + ThaiPaliNewGen) and
+    BPE (U Hote Sein) entries into dedicated English / Thai / Myanmar sub-entries,
+    dropping colliding English->X reverse stubs.
+    """
+    matches = list(_UNIFIED_SEC_RE.finditer(plain))
+    if not matches:
+        return [{
+            "shard": shard_name,
+            "bucket": classify_dict_bucket(dname, shard_name),
+            "dict": dname,
+            "headword": hw,
+            "plain_text": plain,
+        }]
+
+    out: List[dict] = []
+    for idx, m in enumerate(matches):
+        sec_title = m.group(0)
+        bucket, label = _UNIFIED_SEC_MAP[sec_title]
+        if bucket == "_skip":
+            continue
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(plain)
+        body = plain[start:end].strip(" |;")
+        if not body:
+            continue
+        out.append({
+            "shard": shard_name,
+            "bucket": bucket,
+            "dict": label,
+            "headword": hw,
+            "plain_text": body,
+        })
+    return out
+
+
+def extract_sanskrit_cognates(entries: Sequence[dict]) -> List[str]:
+    found: List[str] = []
+    seen = set()
+    for e in entries:
+        if "dpd" not in (e.get("dict") or "").lower():
+            continue
+        for m in _DPD_SKT_RE.finditer(e.get("plain_text", "")):
+            w = m.group(1).strip("- ,;.")
+            if w and w.lower() not in seen:
+                seen.add(w.lower())
+                found.append(w)
+                if len(found) >= 3:
+                    return found
+    return found
 
 
 def extract_tibetan_equivalents(entries: Sequence[dict]) -> List[str]:
@@ -187,14 +272,14 @@ def extract_zh_gloss(entries: Sequence[dict], fallback_label: str = "") -> str:
         return out
 
     for e in entries:
-        if e.get("bucket") == "inflection":
+        if e.get("bucket") in ("inflection", "thai", "myanmar"):
             continue
         m = re.search(r"【漢】\s*([^【\n]{1,60})", e.get("plain_text", ""))
         if m:
             candidates.extend(_clean(m.group(1)))
 
     for e in entries:
-        if e.get("bucket") in ("inflection", "myanmar"):
+        if e.get("bucket") in ("inflection", "thai", "myanmar"):
             continue
         body = e.get("plain_text", "")
         if not re.search(r"[\u4E00-\u9FFF]", body):
@@ -222,8 +307,10 @@ def _clean_en_markup(raw: str) -> str:
     t = re.sub(r"^(?:〔[^〕]{1,40}〕|〖[^〗]{1,25}〗|\[[^\]]{1,30}\]|[0-9]+>|>[○●•◆◇]|○|\s|,|:|-)+", "", t)
     t = re.sub(r"^[^\s,;:.]+(?:\s+〔[^〕]+〕)?(?:\s+\[[^\]]+\])?\s*:\s*", "", t)
     t = re.sub(r"[〔〕〖〗「」『』○●]", " ", t)
+    # Trim DPD inline metadata tail (Skt / Gram / Root / Const / Comp / Syn) for crisp short glosses
+    t = re.split(r"\s+(?:Skt\s+|Gram:|Root:|Const:|Comp:|Syn:|Ant:)", t, maxsplit=1)[0]
     t = re.sub(
-        r"^(?:\([^)]{1,18}\)\s*|(?:m\.|f\.|n\.|nt\.|adj\.|adv\.|ad\.|ind\.|p\.p\.|pl\.|sg\.|mfn\.|mf\.)\s*[,;—\-]*\s*)+",
+        r"^(?:\([^)]{1,18}\)\s*|(?:prefix|sandhi|idiom|masc\.?|fem\.?|pron|card|pass|caus|comp|root|mfn\.|p\.p\.|adj\.?|adv\.?|ind\.?|ptp|ger|abs|inf|aor|fut|opt|imp|nt\.?|ad\.|mf\.|pl\.|sg\.|pr|pp|m\.|f\.|n\.)\b\s*[,;—\-]*\s*)+",
         "",
         t,
         flags=re.I,
@@ -231,11 +318,14 @@ def _clean_en_markup(raw: str) -> str:
     return WS_RE.sub(" ", t).strip(" ,;:")
 
 
-def extract_en_gloss(entries: Sequence[dict], fallback_label: str = "") -> str:
-    preferred_order = ("monier", "macdonell", "pts", "梵英", "buddhism", "bhsd", "palimode")
+def extract_en_gloss(entries: Sequence[dict], fallback_label: str = "", lang: str = "sanskrit") -> str:
+    if lang == "pali":
+        preferred_order = ("digital pāḷi", "dpd", "pts", "palimode", "u hote sein", "monier", "macdonell", "bhsd", "梵英", "buddhism")
+    else:
+        preferred_order = ("monier", "macdonell", "bhsd", "梵英", "buddhism", "dpd", "digital pāḷi", "pts", "palimode")
 
     def _rank(e: dict) -> Tuple[int, int, int]:
-        if e.get("bucket") in ("inflection", "myanmar"):
+        if e.get("bucket") in ("inflection", "thai"):
             return (99, 99, 0)
         dn = (e.get("dict") or "").lower()
         body = (e.get("plain_text") or "")[:140].lower()
@@ -243,17 +333,32 @@ def extract_en_gloss(entries: Sequence[dict], fallback_label: str = "") -> str:
         for idx, key in enumerate(preferred_order):
             if key in dn:
                 return (stub_pen, idx, 0)
+        if e.get("bucket") == "myanmar":
+            return (stub_pen, 60, 0)
         return (stub_pen, 50, 0)
 
     for e in sorted(entries, key=_rank):
-        if e.get("bucket") in ("inflection", "myanmar"):
+        if e.get("bucket") in ("inflection", "thai"):
             continue
-        body = _clean_en_markup(e.get("plain_text", ""))
+        raw_txt = e.get("plain_text", "")
+        if e.get("bucket") == "myanmar":
+            # Pull clean English segment from U Hote Sein entries:
+            # Pāli→Burmese–EN uses "— <English>", while Burmese→EN–Pāli starts with "<English> Pāli ..."
+            m_en = re.search(r"—\s*([A-Za-z][^;।॥\u1000-\u109F]{2,90})", raw_txt)
+            if m_en:
+                body = _clean_en_markup(m_en.group(1))
+            else:
+                head_part = re.split(r"\bPāli\b", raw_txt, maxsplit=1)[0]
+                body = _clean_en_markup(head_part)
+                if not re.search(r"[A-Za-z]{3,}", body):
+                    continue
+        else:
+            body = _clean_en_markup(raw_txt)
         if body and re.search(r"[A-Za-z]{3,}", body):
             return (body[:95].rstrip(" ,;:") + "…") if len(body) > 95 else body
 
     for e in entries:
-        if e.get("bucket") not in ("inflection", "myanmar") and e.get("plain_text"):
+        if e.get("bucket") not in ("inflection", "myanmar", "thai") and e.get("plain_text"):
             b = _clean_en_markup(e["plain_text"]) or e["plain_text"]
             return (b[:90] + "…") if len(b) > 90 else b
 
@@ -363,18 +468,42 @@ class IndicAnalyzer:
         return ("sanskrit", "pali", "buddhist_ref")
 
     @lru_cache(maxsize=4096)
-    def _query_raw_entries(self, query_iast: str, lang: str = "sanskrit", limit: int = 25) -> Tuple[dict, ...]:
+    def _query_raw_entries(
+        self,
+        query_iast: str,
+        lang: str = "sanskrit",
+        limit: int = 25,
+        raw_script: str = "",
+    ) -> Tuple[dict, ...]:
         qnorm = norm_iast(query_iast)
-        if not qnorm:
+        raw_clean = unicodedata.normalize("NFC", raw_script).strip(" \t\r\n।॥|.,;:!?။၊") if raw_script else ""
+        if not qnorm and not raw_clean:
             return ()
 
-        variants = [qnorm]
-        for old_e, new_e in (("ṃ", "m"), ("m", "ṃ"), ("ḥ", "s"), ("s", "ḥ")):
-            if qnorm.endswith(old_e):
-                variants.append(qnorm[:-1] + new_e)
+        variants: List[str] = []
+        if qnorm:
+            variants.append(qnorm)
+            for old_e, new_e in (("ṃ", "m"), ("m", "ṃ"), ("ḥ", "s"), ("s", "ḥ")):
+                if qnorm.endswith(old_e):
+                    variants.append(qnorm[:-1] + new_e)
+        if raw_clean and THAI_OR_MYANMAR_RE.search(raw_clean) and raw_clean not in variants:
+            variants.append(raw_clean)
 
         results: List[dict] = []
         seen_keys = set()
+
+        def _append_rows(shard_name: str, rows: list, dict_map: dict, did_col: Optional[str]) -> None:
+            for hw, body, dkey in rows:
+                dname = dict_map.get(dkey, str(dkey or shard_name)) if did_col else str(dkey or shard_name)
+                plain = strip_html(decode_db_text(body))
+                if not plain:
+                    continue
+                for sub in _expand_unified_entry(shard_name, dname, str(hw), plain):
+                    dedup = (sub["bucket"], sub["dict"], sub["headword"], sub["plain_text"][:60])
+                    if dedup in seen_keys:
+                        continue
+                    seen_keys.add(dedup)
+                    results.append(sub)
 
         for shard_name in self._shard_order(lang):
             if shard_name not in self._shards:
@@ -394,22 +523,29 @@ class IndicAnalyzer:
                     ).fetchall()
                 except Exception:
                     rows = []
+                _append_rows(shard_name, rows, dict_map, did_col)
 
-                for hw, body, dkey in rows:
-                    dname = dict_map.get(dkey, str(dkey or shard_name)) if did_col else str(dkey or shard_name)
-                    bucket = classify_dict_bucket(dname, shard_name)
-                    plain = strip_html(decode_db_text(body))
-                    dedup = (dname, str(hw), plain[:60])
-                    if dedup in seen_keys:
-                        continue
-                    seen_keys.add(dedup)
-                    results.append({
-                        "shard": shard_name,
-                        "bucket": bucket,
-                        "dict": dname,
-                        "headword": str(hw),
-                        "plain_text": plain,
-                    })
+        # ASCII-folded fallback when user types diacritic-less Pāli/Sanskrit (e.g. nibbana -> nibbāna)
+        if not results and qnorm and len(qnorm) >= 3 and qnorm.isascii():
+            folded = ascii_fold(qnorm)
+            for shard_name in self._shard_order(lang):
+                if shard_name not in self._shards:
+                    continue
+                conn, schema, dict_map = self._shards[shard_name]
+                et, hc, bc = schema["entry_table"], schema["hw_col"], schema["body_col"]
+                did_col, dname_col = schema["dict_id_col"], schema["dict_name_col"]
+                if not bc:
+                    continue
+                col_d = did_col or dname_col or "NULL"
+                try:
+                    rows = conn.execute(
+                        f"SELECT {hc}, {bc}, {col_d} FROM {et} WHERE headword_ascii = ? LIMIT ?",
+                        (folded, limit),
+                    ).fetchall()
+                except Exception:
+                    rows = []
+                _append_rows(shard_name, rows, dict_map, did_col)
+
         return tuple(results)
 
     @lru_cache(maxsize=2048)
@@ -459,20 +595,21 @@ class IndicAnalyzer:
                 return None
         return None
 
-    def _enrich_component(self, comp: SplitComponent, lang: str) -> dict:
-        entries = list(self._query_raw_entries(comp.lemma, lang=lang, limit=20))
+    def _enrich_component(self, comp: SplitComponent, lang: str, raw_script: str = "") -> dict:
+        entries = list(self._query_raw_entries(comp.lemma, lang=lang, limit=20, raw_script=raw_script))
         if comp.surface != comp.lemma:
             surf_entries = self._query_raw_entries(comp.surface, lang=lang, limit=10)
-            existing = {(e["dict"], e["headword"]) for e in entries}
+            existing = {(e["bucket"], e["dict"], e["headword"]) for e in entries}
             for se in surf_entries:
-                if (se["dict"], se["headword"]) not in existing:
+                if (se["bucket"], se["dict"], se["headword"]) not in existing:
                     entries.append(se)
 
         tag = "IND/NOM" if comp.surface in INDECLINABLES else comp.morph_tag
         case_zh, case_en, color = morph_display(tag, is_compound=False)
         zh = extract_zh_gloss(entries, fallback_label=comp.lemma)
-        en = extract_en_gloss(entries, fallback_label=comp.lemma)
+        en = extract_en_gloss(entries, fallback_label=comp.lemma, lang=lang)
         bo = extract_tibetan_equivalents(entries)
+        skt = extract_sanskrit_cognates(entries) if lang == "pali" else []
         hk = iast_to_hk(comp.surface, is_pali=(lang == "pali"))
         ipa = iast_to_ipa(comp.surface)
 
@@ -490,13 +627,45 @@ class IndicAnalyzer:
             "morph_note": comp.morph_note,
             "sandhi_after": comp.sandhi_after,
             "stem_candidates": [comp.lemma] if comp.lemma == comp.surface else [comp.surface, comp.lemma],
+            "tibetan_equivalents": bo,
+            "sanskrit_cognates": skt,
             "gloss_zh": zh,
             "gloss_en": en,
-            "tibetan_equivalents": bo,
             "hits": len(entries),
             "has_reference": len(entries) > 0,
             "_raw_entries": entries,
         }
+
+    @lru_cache(maxsize=4096)
+    def _has_direct_script_entry(self, raw_script: str, lang: str = "pali") -> bool:
+        raw_clean = unicodedata.normalize("NFC", raw_script).strip(" \t\r\n।॥|.,;:!?။၊") if raw_script else ""
+        if not raw_clean or not THAI_OR_MYANMAR_RE.search(raw_clean):
+            return False
+        for shard_name in self._shard_order(lang):
+            if shard_name not in self._shards:
+                continue
+            conn, schema, _ = self._shards[shard_name]
+            et, nc = schema["entry_table"], schema["norm_col"]
+            try:
+                if conn.execute(f"SELECT 1 FROM {et} WHERE {nc} = ? LIMIT 1", (raw_clean,)).fetchone():
+                    return True
+            except Exception:
+                continue
+        return False
+
+    def _split_or_native(self, clean_iast: str, raw_script: str, lang: str) -> SplitResult:
+        # If user entered a native Thai/Burmese headword (e.g. นิพพาน, นิพฺพาน, နိဗ္ဗာန်, ပညာ)
+        # that is NOT a direct IAST stem but IS an exact dictionary headword in its native script,
+        # avoid bogus sandhi/compound splitting on the approximate transliteration.
+        if raw_script and clean_iast not in self.splitter.stems and self._has_direct_script_entry(raw_script, lang=lang):
+            return SplitResult(
+                original_iast=clean_iast,
+                is_split=False,
+                components=[SplitComponent(surface=clean_iast, lemma=clean_iast, morph_tag="NOM/STEM", morph_note="native script headword")],
+                sandhi_notes=[],
+                display_hyphenated=clean_iast,
+            )
+        return self.splitter.split_word(clean_iast, lang=lang)
 
     def lookup_indic_rich(
         self,
@@ -507,21 +676,27 @@ class IndicAnalyzer:
         tr = transliterate_indic(term)
         lang = self._resolve_lang(lang_hint, tr)
         clean_iast = norm_iast(tr.iast)
+        raw_script = term if THAI_OR_MYANMAR_RE.search(term or "") else ""
 
         verified = self._get_verified(clean_iast)
-        split_res: SplitResult = self.splitter.split_word(clean_iast, lang=lang)
-        comps = [self._enrich_component(c, lang=lang) for c in split_res.components]
+        split_res: SplitResult = self._split_or_native(clean_iast, raw_script, lang=lang)
+        comps = [
+            self._enrich_component(c, lang=lang, raw_script=raw_script if not split_res.is_split else "")
+            for c in split_res.components
+        ]
 
         buckets: Dict[str, List[dict]] = {
             "zh_multi": [],
             "en": [],
             "inflection": [],
+            "thai": [],
             "myanmar": [],
             "zh_commentary": [],
         }
         seen_bucket = set()
         stem_candidates: List[str] = []
         tib_equivs: List[str] = []
+        skt_cognates: List[str] = []
 
         for c in comps:
             if c["lemma"] not in stem_candidates:
@@ -529,8 +704,13 @@ class IndicAnalyzer:
             for t in c["tibetan_equivalents"]:
                 if t not in tib_equivs:
                     tib_equivs.append(t)
+            for sc in c.get("sanskrit_cognates", []):
+                if sc not in skt_cognates:
+                    skt_cognates.append(sc)
             for e in c["_raw_entries"]:
                 b = e["bucket"]
+                if b not in buckets:
+                    continue
                 hw_disp = (
                     f"{e['headword']} ← {c['surface']}"
                     if split_res.is_split and e["headword"].lower() != c["surface"]
@@ -546,10 +726,28 @@ class IndicAnalyzer:
                     "plain_text": e["plain_text"],
                 })
 
-        en_prio = ("monier", "macdonell", "pts", "梵英", "buddhism", "bhsd")
+        en_prio = (
+            ("digital pāḷi", "dpd", "pts", "palimode", "monier", "macdonell", "bhsd", "梵英", "buddhism")
+            if lang == "pali"
+            else ("monier", "macdonell", "bhsd", "梵英", "buddhism", "dpd", "digital pāḷi", "pts")
+        )
         buckets["en"].sort(
             key=lambda item: next(
                 (idx for idx, k in enumerate(en_prio) if k in (item["dict"] or "").lower()),
+                50,
+            )
+        )
+        th_prio = ("bhumibol", "e-tipitaka", "newgen", "thai → pāli")
+        buckets["thai"].sort(
+            key=lambda item: next(
+                (idx for idx, k in enumerate(th_prio) if k in (item["dict"] or "").lower()),
+                50,
+            )
+        )
+        my_prio = ("u hote sein (pāli", "u hote sein (burmese", "pāli-myanmar", "ornagai")
+        buckets["myanmar"].sort(
+            key=lambda item: next(
+                (idx for idx, k in enumerate(my_prio) if k in (item["dict"] or "").lower()),
                 50,
             )
         )
@@ -598,6 +796,7 @@ class IndicAnalyzer:
             "components": comp_public,
             "stem_candidates": stem_candidates,
             "tibetan_equivalents": tib_equivs,
+            "sanskrit_cognates": skt_cognates[:3],
             "entries": buckets,
         }
 
@@ -606,9 +805,13 @@ class IndicAnalyzer:
         hk = iast_to_hk(clean_iast, is_pali=(lang == "pali"))
         ipa = iast_to_ipa(clean_iast)
         verified = self._get_verified(clean_iast)
+        raw_script = orig_tok if THAI_OR_MYANMAR_RE.search(orig_tok or "") else ""
 
-        split_res: SplitResult = self.splitter.split_word(clean_iast, lang=lang)
-        comps = [self._enrich_component(c, lang=lang) for c in split_res.components]
+        split_res: SplitResult = self._split_or_native(clean_iast, raw_script, lang=lang)
+        comps = [
+            self._enrich_component(c, lang=lang, raw_script=raw_script if not split_res.is_split else "")
+            for c in split_res.components
+        ]
         comp_public = [{k: v for k, v in c.items() if k != "_raw_entries"} for c in comps]
 
         if not split_res.is_split and comps:

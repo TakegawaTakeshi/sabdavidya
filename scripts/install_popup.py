@@ -468,6 +468,7 @@ POPUP_BODY = f"""{BODY_START}
         {{ id: "zh_multi", label: "繁中/多語", count: (e.zh_multi || []).length }},
         {{ id: "en", label: "English", count: (e.en || []).length }},
         {{ id: "inflection", label: "變格/詞根", count: (e.inflection || []).length }},
+        {{ id: "thai", label: "泰文巴利", count: (e.thai || []).length }},
         {{ id: "myanmar", label: "緬文巴利", count: (e.myanmar || []).length }},
         {{ id: "comm", label: "佛學註疏", count: (e.zh_commentary || []).length + (d.local_commentaries || []).length }},
       ];
@@ -514,6 +515,7 @@ POPUP_BODY = f"""{BODY_START}
       if (popupTab === "zh_multi") bodyEl.innerHTML = renderEntries(e.zh_multi);
       else if (popupTab === "en") bodyEl.innerHTML = renderEntries(e.en);
       else if (popupTab === "inflection") bodyEl.innerHTML = renderEntries(e.inflection);
+      else if (popupTab === "thai") bodyEl.innerHTML = renderEntries(e.thai, "indic-text");
       else if (popupTab === "myanmar") bodyEl.innerHTML = renderEntries(e.myanmar, "indic-text");
       else {{
         let out = renderEntries(e.zh_commentary);

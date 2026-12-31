@@ -302,6 +302,23 @@
   },
 
   {
+    "file": "pali_sanskrit_thai_english.mdx",
+    "title": "Pāli–Sanskrit–Thai–English (DPD + PTS Bhumibol + E-Tipitaka)",
+    "shard": "pali",
+    "category": "pi_th_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": true,
+    "expand_links": false,
+    "require_html_any": [
+      "p-sec-dpd",
+      "p-sec-th",
+      "p-sec-skt"
+    ],
+    "priority": 290,
+    "enabled": true
+  },
+  {
     "file": "pali-en-cn-viet-palimode.mdx",
     "title": "Pāli-EN-繁中-VN (Palimode)",
     "shard": "pali",
@@ -321,6 +338,22 @@
     "harvest_verbs": false,
     "index_fts": true,
     "priority": 310,
+    "enabled": true
+  },
+  {
+    "file": "burmese_pali_english.mdx",
+    "title": "Burmese–Pāli–English (U Hote Sein)",
+    "shard": "pali",
+    "category": "pi_my_en",
+    "convert_to_hant": false,
+    "harvest_verbs": false,
+    "index_fts": false,
+    "expand_links": false,
+    "require_html_any": [
+      "bpe-sec-pali",
+      "Burmese → English &amp; Pāli · U Hote Sein"
+    ],
+    "priority": 315,
     "enabled": true
   },
   {

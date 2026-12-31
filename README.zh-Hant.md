@@ -17,7 +17,7 @@
 ### 分頁 2 · 梵文與巴利文（`संस्कृत / Pāli · 梵巴`）
 - **多文字即時轉寫（0 Token）**：支援天城體（Devanagari）、緬文（Burmese）、泰文（Thai）、IAST 與 Harvard-Kyoto 輸入，同步輸出 **IAST**、**Harvard-Kyoto** 與 **IPA（國際音標）**。
 - **連聲（Sandhi）與複合詞（Samāsa）拆解引擎**：毫秒級 DP／Trie 拆解器搭配 LRU 快取，精準切分元音／止聲／輔音連聲與佛教長複合詞（例：`samantaspharaṇatviṣe` → `samanta + spharaṇa + tviṣe [DAT.SG]`）。
-- **跨文字與跨語系對照查詞**：串聯梵文／巴利文辭典分片、漢文佛學大辭典與藏文對譯詞彙。
+- **多傳統整合查詞**：原生支援 **`pali_sanskrit_thai_english.mdx`**（DPD + 泰皇普密蓬 PTS + E-Tipitaka + ThaiPaliNewGen + 泰巴對照）與 **`burmese_pali_english.mdx`**（U Hote Sein 緬巴英大辭典），自動分流至 **English (DPD)**、**泰文巴利**、**緬文巴利**、**繁中/多語** 分頁，並同步顯示 **梵文對應** 與 **藏文對應**。
 
 ### 互動式閱讀介面
 - **懸浮彈出辭典視窗**：在分析區拖選或雙擊任何字詞片段，即可即時開啟可拖曳的懸浮辭典卡（內建 0 ms 前端快取），並可一鍵 **→ Sidebar** 釘選至右側欄。
