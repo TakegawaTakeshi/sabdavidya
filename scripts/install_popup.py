@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
-Śabdavidyā — scripts/install_popup.py
+Śabdavidyā — scripts/install_popup.py (v2)
 Idempotently adds a floating Pop-up Dictionary Tab (+ 0 ms client-side lookup cache)
-to `client/index.html` without touching any existing layout, themes, or handlers.
+to `client/index.html`:
+- Works on BOTH the left analysis pane (`#leftPane`) AND the right dictionary inspector (`#rightPane`),
+  as well as recursively inside the pop-up definition body itself (with `← Back` history).
+- Displays full untruncated dictionary definitions (`plain_text`) and automatically adjusts
+  the pop-up width & height to fit long text cleanly (plus manual corner `resize: both`).
 
 Usage:
   python3 scripts/install_popup.py          # install or upgrade (auto-backups client/index.html.bak)
@@ -33,12 +37,15 @@ BODY_START = "<!-- SABDA_POPUP_BODY_START -->"
 BODY_END = "<!-- SABDA_POPUP_BODY_END -->"
 
 POPUP_CSS = f"""{CSS_START}
-    /* Floating Pop-up Dictionary Tab */
+    /* Floating Pop-up Dictionary Tab (Auto-Sizing + Resizable) */
     .sabda-popup {{
       position: fixed;
       z-index: 90;
-      width: min(460px, calc(100vw - 24px));
-      max-height: min(62vh, 520px);
+      width: min(480px, calc(100vw - 24px));
+      min-width: 320px;
+      max-width: calc(100vw - 24px);
+      min-height: 150px;
+      max-height: min(84vh, 820px);
       display: none;
       flex-direction: column;
       background: var(--surface);
@@ -47,6 +54,7 @@ POPUP_CSS = f"""{CSS_START}
       border-radius: 10px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
       overflow: hidden;
+      resize: both;
     }}
     .sabda-popup.open {{ display: flex; }}
     .sabda-popup-hdr {{
@@ -59,6 +67,7 @@ POPUP_CSS = f"""{CSS_START}
       border-bottom: 1px solid var(--border);
       cursor: move;
       user-select: none;
+      flex-shrink: 0;
     }}
     .sabda-popup-title-wrap {{
       display: flex;
@@ -107,6 +116,7 @@ POPUP_CSS = f"""{CSS_START}
       background: var(--accent-soft);
       border-bottom: 1px solid var(--border);
       line-height: 1.45;
+      flex-shrink: 0;
     }}
     .sabda-popup-tabs {{
       display: flex;
@@ -115,6 +125,7 @@ POPUP_CSS = f"""{CSS_START}
       padding: 7px 11px 6px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }}
     .sabda-popup-tab {{
       padding: 3px 8px;
@@ -131,10 +142,11 @@ POPUP_CSS = f"""{CSS_START}
       border-color: var(--accent);
     }}
     .sabda-popup-body {{
-      padding: 8px 12px 12px;
+      padding: 9px 13px 14px;
       overflow-y: auto;
-      font-size: 0.85rem;
-      line-height: 1.55;
+      flex: 1 1 auto;
+      font-size: 0.88rem;
+      line-height: 1.6;
     }}
     .sabda-popup-entry {{
       border-bottom: 1px dashed var(--border);
@@ -150,6 +162,7 @@ POPUP_CSS = f"""{CSS_START}
     .sabda-popup-text {{
       white-space: pre-wrap;
       word-break: break-word;
+      overflow: visible;
     }}
     .sabda-popup-cmpds {{
       display: flex;
@@ -183,6 +196,7 @@ POPUP_BODY = f"""{BODY_START}
       <span id="sabdaPopupBadge" class="sabda-popup-badge"></span>
     </div>
     <div class="sabda-popup-actions">
+      <button type="button" class="sabda-popup-btn" id="sabdaPopupBack" title="Previous pop-up lookup" style="display:none;">← Back</button>
       <button type="button" class="sabda-popup-btn" id="sabdaPopupPin" title="Send to Right Inspector">→ Sidebar</button>
       <button type="button" class="sabda-popup-btn" id="sabdaPopupCopy" title="Copy selected word">Copy</button>
       <button type="button" class="sabda-popup-btn" id="sabdaPopupClose" title="Close (Esc)">✕</button>
@@ -201,10 +215,12 @@ POPUP_BODY = f"""{BODY_START}
   const metaEl = document.getElementById("sabdaPopupMeta");
   const tabsEl = document.getElementById("sabdaPopupTabs");
   const bodyEl = document.getElementById("sabdaPopupBody");
+  const backBtn = document.getElementById("sabdaPopupBack");
   const pinBtn = document.getElementById("sabdaPopupPin");
   const copyBtn = document.getElementById("sabdaPopupCopy");
   const closeBtn = document.getElementById("sabdaPopupClose");
   const leftPane = document.getElementById("leftPane");
+  const rightPane = document.getElementById("rightPane");
   if (!popup || !leftPane) return;
 
   const RE_TIB = /[\u0F00-\u0FFF]/;
@@ -218,6 +234,8 @@ POPUP_BODY = f"""{BODY_START}
   let popupData = null;
   let popupQuery = "";
   let popupTab = "";
+  let popupAnchor = {{ x: 120, y: 120 }};
+  let popupHistory = [];
   let clickPopupOn = localStorage.getItem("sabda_click_popup") === "1";
   let lastLeftClick = {{ x: 0, y: 0, ts: 0 }};
   let suppressNextClickUntil = 0;
@@ -235,6 +253,11 @@ POPUP_BODY = f"""{BODY_START}
     lookupCache.set(key, val);
   }}
 
+  function isFormControl(node) {{
+    const el = node && node.nodeType === 1 ? node : (node && node.parentElement);
+    return Boolean(el && el.closest("input, textarea, select, option, button, [contenteditable='true']"));
+  }}
+
   // Inject toolbar toggle pill cleanly without modifying existing HTML
   const toolbar = document.querySelector("header .toolbar");
   if (toolbar && !document.getElementById("sabdaPopupToggle")) {{
@@ -242,7 +265,7 @@ POPUP_BODY = f"""{BODY_START}
     pill.id = "sabdaPopupToggle";
     pill.type = "button";
     pill.className = "pill" + (clickPopupOn ? " active" : "");
-    pill.title = "Toggle pop-up dictionary on word click (text drag-select always opens pop-up)";
+    pill.title = "Toggle pop-up dictionary on word click (drag-select in left analysis, right definitions, or inside pop-up always opens pop-up)";
     const syncLbl = () => {{
       pill.textContent = clickPopupOn ? "Pop-up: ON" : "Pop-up: Select";
       pill.classList.toggle("active", clickPopupOn);
@@ -295,13 +318,14 @@ POPUP_BODY = f"""{BODY_START}
     if (now < suppressNextClickUntil) return;
     if (now - lastLeftClick.ts > 1600) return;
     const q = data.stem || data.query || "";
+    popupHistory = [];
     showPopupData(data, q, lastLeftClick.x, lastLeftClick.y);
   }}
 
   function cleanSelection(raw) {{
     let s = String(raw || "").replace(/\\s+/g, " ").trim();
-    s = s.replace(/^[\\s\\u0F0B\\u0F0C\\u0F0D\\u0F0E\\u0F11\\u0F14।॥။၊.,;:!?()\\[\\]{{}}【】〔〕「」『』"'“”‘’·•]+/, "");
-    s = s.replace(/[\\s\\u0F0B\\u0F0C\\u0F0D\\u0F0E\\u0F11\\u0F14।॥။၊.,;:!?()\\[\\]{{}}【】〔〕「」『』"'“”‘’·•]+$/, "");
+    s = s.replace(/^[\\s\\u0F0B\\u0F0C\\u0F0D\\u0F0E\\u0F11\\u0F14।॥။၊.,;:!?()\\[\\]{{}}【】〔〕「」『』"'“”‘’·•—–\\-]+/, "");
+    s = s.replace(/[\\s\\u0F0B\\u0F0C\\u0F0D\\u0F0E\\u0F11\\u0F14।॥။၊.,;:!?()\\[\\]{{}}【】〔〕「」『』"'“”‘’·•—–\\-]+$/, "");
     return s;
   }}
 
@@ -326,7 +350,20 @@ POPUP_BODY = f"""{BODY_START}
     return n;
   }}
 
-  async function lookupSelection(text, x, y) {{
+  function syncBackButton() {{
+    if (backBtn) backBtn.style.display = popupHistory.length > 0 ? "inline-block" : "none";
+  }}
+
+  async function lookupSelection(text, x, y, pushHistory = false) {{
+    if (pushHistory && popupData) {{
+      popupHistory.push({{ data: popupData, query: popupQuery, tab: popupTab }});
+      if (popupHistory.length > 15) popupHistory.shift();
+    }} else if (!pushHistory) {{
+      popupHistory = [];
+    }}
+    syncBackButton();
+
+    popupAnchor = {{ x, y }};
     const mode = detectSelectionMode(text);
     const langNow = typeof indicLang === "string" ? indicLang : "auto";
     termEl.textContent = text;
@@ -334,6 +371,8 @@ POPUP_BODY = f"""{BODY_START}
     metaEl.style.display = "none";
     tabsEl.innerHTML = "";
     bodyEl.innerHTML = `<div class="sabda-popup-empty">Searching…</div>`;
+    popup.style.width = "";
+    popup.style.height = "";
     openPopupAt(x, y);
 
     try {{
@@ -373,37 +412,80 @@ POPUP_BODY = f"""{BODY_START}
         showPopupData(data, text, x, y);
       }} else {{
         bodyEl.innerHTML = `<div class="sabda-popup-empty">No dictionary entries found for "${{escHtml(text)}}".</div>`;
+        autoSizePopup(x, y);
       }}
     }} catch (err) {{
       bodyEl.innerHTML = `<div class="sabda-popup-empty">Lookup error: ${{escHtml(err.message || err)}}</div>`;
+      autoSizePopup(x, y);
     }}
+  }}
+
+  function autoSizePopup(clientX, clientY) {{
+    const pad = 14;
+    const maxW = Math.max(320, window.innerWidth - pad * 2);
+    const maxH = Math.min(Math.round(window.innerHeight * 0.84), 840);
+    const textLen = (bodyEl.textContent || "").trim().length;
+
+    let targetW = 480;
+    if (textLen > 1600) targetW = 820;
+    else if (textLen > 700) targetW = 700;
+    else if (textLen > 240) targetW = 580;
+
+    popup.style.width = `${{Math.min(targetW, maxW)}}px`;
+    popup.style.height = "auto";
+    popup.style.maxHeight = `${{maxH}}px`;
+
+    // After width applies, measure natural height and expand cleanly to show full content
+    const hdrH = hdr.offsetHeight || 40;
+    const metaH = metaEl.style.display !== "none" ? metaEl.offsetHeight : 0;
+    const tabsH = tabsEl.offsetHeight || 0;
+    const bodyScrollH = bodyEl.scrollHeight || 0;
+    const neededH = hdrH + metaH + tabsH + bodyScrollH + 8;
+
+    // If tall text still overflows horizontally/vertically, widen one more step if space allows
+    if (neededH > maxH && targetW < Math.min(820, maxW)) {{
+      popup.style.width = `${{Math.min(820, maxW)}}px`;
+    }}
+
+    openPopupAt(clientX, clientY);
   }}
 
   function openPopupAt(clientX, clientY) {{
     popup.classList.add("open");
     const pad = 12;
     const rect = popup.getBoundingClientRect();
-    const w = rect.width || 440;
-    const h = Math.min(rect.height || 340, window.innerHeight * 0.62);
+    const w = rect.width || 480;
+    const h = Math.min(rect.height || 340, window.innerHeight - pad * 2);
+
+    // Prefer opening to the right of selection; if near the right edge (e.g. inside #rightPane), open cleanly to the left
     let left = clientX + 14;
-    let top = clientY + 18;
-    if (left + w + pad > window.innerWidth) left = Math.max(pad, window.innerWidth - w - pad);
+    if (left + w + pad > window.innerWidth) {{
+      const toLeft = clientX - w - 16;
+      left = toLeft >= pad ? toLeft : Math.max(pad, window.innerWidth - w - pad);
+    }}
     if (left < pad) left = pad;
+
+    let top = clientY + 18;
     if (top + h + pad > window.innerHeight) {{
       const above = clientY - h - 18;
       top = above >= pad ? above : Math.max(pad, window.innerHeight - h - pad);
     }}
+    if (top < pad) top = pad;
+
     popup.style.left = `${{Math.round(left)}}px`;
     popup.style.top = `${{Math.round(top)}}px`;
   }}
 
   function closePopup() {{
     popup.classList.remove("open");
+    popupHistory = [];
+    syncBackButton();
   }}
 
   function showPopupData(d, queryText, x, y) {{
     popupData = d;
     popupQuery = queryText || d.stem || d.query || "";
+    popupAnchor = {{ x, y }};
     termEl.textContent = d.mode_tab === "indic" ? (d.query || popupQuery) : (d.stem || popupQuery);
 
     if (d.mode_tab === "indic") {{
@@ -414,7 +496,7 @@ POPUP_BODY = f"""{BODY_START}
       badgeEl.textContent = `全文檢索 (${{(d.hits || []).length}})`;
     }}
 
-    // Meta strip (verb stems / Indic morph / compound sub-chips / verified summary)
+    // Meta strip (verb stems / Indic morph / Sanskrit & Tibetan cognates / compound sub-chips / verified summary)
     const metaLines = [];
     if (d.verified && (d.verified.gloss_zh || d.verified.gloss_en)) {{
       metaLines.push(`<div><b>Verified:</b> ${{escHtml([d.verified.gloss_zh, d.verified.gloss_en].filter(Boolean).join(" / "))}}</div>`);
@@ -429,6 +511,9 @@ POPUP_BODY = f"""{BODY_START}
       const m = d.morph || {{}};
       const morphBits = [m.tag, m.case_zh, m.case_en].filter(Boolean).join(" · ");
       if (morphBits) metaLines.push(`<div><b>Grammar:</b> ${{escHtml(morphBits)}}</div>`);
+      if (d.sanskrit_cognates && d.sanskrit_cognates.length) {{
+        metaLines.push(`<div><b>梵文對應:</b> <span class="mono">${{escHtml(d.sanskrit_cognates.slice(0, 4).join(" / "))}}</span></div>`);
+      }}
       if (d.tibetan_equivalents && d.tibetan_equivalents.length) {{
         metaLines.push(`<div><b>藏文對應:</b> <span class="bo-text">${{escHtml(d.tibetan_equivalents.slice(0, 4).join(" / "))}}</span></div>`);
       }}
@@ -455,7 +540,8 @@ POPUP_BODY = f"""{BODY_START}
     }}
     renderPopupTabsAndBody(tabs);
     pinBtn.style.display = d.mode_tab === "search" ? "none" : "inline-block";
-    openPopupAt(x, y);
+    syncBackButton();
+    autoSizePopup(x, y);
   }}
 
   function getTabsForData(d) {{
@@ -504,7 +590,7 @@ POPUP_BODY = f"""{BODY_START}
         ? hits.map(h => `
           <div class="sabda-popup-entry">
             <div class="sabda-popup-dict">${{escHtml(h.dict || h.title || "")}} <span style="font-weight:400; color:var(--muted);">(${{escHtml(h.headword_raw || h.headword || "")}})</span></div>
-            <div class="sabda-popup-text">${{escHtml(h.short_gloss || h.plain_text || "")}}</div>
+            <div class="sabda-popup-text">${{escHtml(h.plain_text || h.short_gloss || "")}}</div>
           </div>`).join("")
         : `<div class="sabda-popup-empty">No matching dictionary entries.</div>`;
       return;
@@ -544,13 +630,23 @@ POPUP_BODY = f"""{BODY_START}
     }}
   }}
 
-  // Tab switch & compound sub-chip clicks inside popup
+  // Tab switch, Back history & compound sub-chip clicks inside popup
   tabsEl.addEventListener("click", (e) => {{
     const btn = e.target.closest("[data-ptab]");
     if (!btn || !popupData) return;
     popupTab = btn.getAttribute("data-ptab");
     renderPopupTabsAndBody(getTabsForData(popupData));
+    autoSizePopup(popupAnchor.x, popupAnchor.y);
   }});
+
+  if (backBtn) {{
+    backBtn.addEventListener("click", () => {{
+      const prev = popupHistory.pop();
+      if (!prev) return;
+      popupTab = prev.tab || "";
+      showPopupData(prev.data, prev.query, popupAnchor.x, popupAnchor.y);
+    }});
+  }}
 
   metaEl.addEventListener("click", (e) => {{
     const chip = e.target.closest("[data-subterm]");
@@ -558,7 +654,7 @@ POPUP_BODY = f"""{BODY_START}
     const sub = chip.getAttribute("data-subterm");
     if (!sub) return;
     const r = popup.getBoundingClientRect();
-    lookupSelection(sub, r.left, r.top);
+    lookupSelection(sub, r.left, r.top, true);
   }});
 
   pinBtn.addEventListener("click", () => {{
@@ -580,6 +676,32 @@ POPUP_BODY = f"""{BODY_START}
 
   closeBtn.addEventListener("click", closePopup);
 
+  // Unified text-selection handler for #leftPane, #rightPane, AND inside #sabdaPopupBody
+  function handleSelectionMouseUp(container, e, isInsidePopup) {{
+    if (isFormControl(e.target)) return;
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {{
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      if (!container.contains(sel.anchorNode) || !container.contains(sel.focusNode)) return;
+      if (isFormControl(sel.anchorNode) || isFormControl(sel.focusNode)) return;
+      const cleaned = cleanSelection(sel.toString());
+      if (!cleaned || cleaned.length > 80) return;
+      if (isInsidePopup && cleaned === popupQuery) return;
+      suppressNextClickUntil = Date.now() + 450;
+      let px = e.clientX;
+      let py = e.clientY;
+      try {{
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) {{
+          px = r.left;
+          py = r.bottom;
+        }}
+      }} catch (_) {{}}
+      lookupSelection(cleaned, px, py, isInsidePopup);
+    }}, 45);
+  }}
+
   // Track clicks on #leftPane & prevent drag-selection from triggering parent onclick
   leftPane.addEventListener("click", (e) => {{
     if (Date.now() < suppressNextClickUntil) {{
@@ -594,28 +716,26 @@ POPUP_BODY = f"""{BODY_START}
     lastLeftClick = {{ x: e.clientX, y: e.clientY, ts: Date.now() }};
   }}, true);
 
-  // Drag / highlight text selection inside #leftPane -> instant pop-up lookup
-  leftPane.addEventListener("mouseup", (e) => {{
-    clearTimeout(selTimer);
-    selTimer = setTimeout(() => {{
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed) return;
-      if (!leftPane.contains(sel.anchorNode) || !leftPane.contains(sel.focusNode)) return;
-      const cleaned = cleanSelection(sel.toString());
-      if (!cleaned || cleaned.length > 80) return;
-      suppressNextClickUntil = Date.now() + 450;
-      let px = e.clientX;
-      let py = e.clientY;
-      try {{
-        const r = sel.getRangeAt(0).getBoundingClientRect();
-        if (r && (r.width > 0 || r.height > 0)) {{
-          px = r.left;
-          py = r.bottom;
-        }}
-      }} catch (_) {{}}
-      lookupSelection(cleaned, px, py);
-    }}, 45);
-  }});
+  leftPane.addEventListener("mouseup", (e) => handleSelectionMouseUp(leftPane, e, false));
+
+  // Enable drag-select / double-click pop-up inside Right Dictionary Inspector (#rightPane)
+  if (rightPane) {{
+    rightPane.addEventListener("click", (e) => {{
+      if (Date.now() < suppressNextClickUntil) {{
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+      }}
+      if (popup.classList.contains("open") && !e.target.closest("button, a, input, textarea, [onclick]")) {{
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) closePopup();
+      }}
+    }}, true);
+    rightPane.addEventListener("mouseup", (e) => handleSelectionMouseUp(rightPane, e, false));
+  }}
+
+  // Recursive drill-down: drag-select / double-click a word inside the Pop-up definition body itself
+  bodyEl.addEventListener("mouseup", (e) => handleSelectionMouseUp(bodyEl, e, true));
 
   // Dismiss on Esc or outside click
   document.addEventListener("keydown", (e) => {{
@@ -624,7 +744,8 @@ POPUP_BODY = f"""{BODY_START}
   document.addEventListener("mousedown", (e) => {{
     if (!popup.classList.contains("open")) return;
     if (popup.contains(e.target)) return;
-    if (leftPane.contains(e.target)) return; // allow clicking/selecting next word smoothly
+    if (leftPane.contains(e.target)) return;
+    if (rightPane && rightPane.contains(e.target)) return; // allow dragging/selecting words in right definitions smoothly
     closePopup();
   }});
 
@@ -697,7 +818,7 @@ def main() -> None:
     m_body = re.search(r"\n([ \t]*</body>)", updated)
     updated = updated[: m_body.start()] + "\n" + POPUP_BODY + "\n" + m_body.group(1) + updated[m_body.end() :]
     target.write_text(updated, encoding="utf-8")
-    print(f"✓ Installed Pop-up Dictionary Tab + 0ms client cache into {target}")
+    print(f"✓ Installed Pop-up Dictionary Tab (v2: Left + Right + Auto-Size) into {target}")
     print("  Refresh your browser with Ctrl+Shift+R (no server restart needed).")
 
 

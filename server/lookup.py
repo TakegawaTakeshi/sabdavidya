@@ -580,7 +580,7 @@ class LocalLookupEngine:
             try:
                 rows = conn.execute(
                     """
-                    SELECT d.title, d.category, e.headword_raw, e.headword_norm, e.short_gloss
+                    SELECT d.title, d.category, e.headword_raw, e.headword_norm, e.short_gloss, e.plain_text
                     FROM entries_fts f
                     JOIN entries e ON e.id = f.rowid
                     JOIN dicts d ON d.id = e.dict_id
@@ -593,7 +593,7 @@ class LocalLookupEngine:
             except Exception:
                 rows = []
             conn.close()
-            for title, cat, hw_raw, hw_norm, short in rows:
+            for title, cat, hw_raw, hw_norm, short, plain in rows:
                 sig = (title, hw_norm)
                 if sig not in seen:
                     seen.add(sig)
@@ -604,6 +604,7 @@ class LocalLookupEngine:
                             "headword": hw_raw,
                             "norm": hw_norm,
                             "short_gloss": short,
+                            "plain_text": plain or short,
                         }
                     )
         return hits[:limit]
