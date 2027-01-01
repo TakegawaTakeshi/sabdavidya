@@ -13,6 +13,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from server.burmese_morph import (
+    MYANMAR_RE,
+    BurmeseParticle,
+    clean_myanmar_token,
+    get_burmese_particle,
+    has_burmese_orthography,
+    split_burmese_word,
+)
 from server.indic_splitter import (
     IndicSplitter,
     SplitComponent,
@@ -46,7 +54,8 @@ except Exception:
 
 MORPH_META: Dict[str, Tuple[str, str, str]] = {
     "NOM/STEM":       ("詞幹/主格",       "Stem / Nominative",             "#2563eb"),
-    "STEM":           ("複合詞幹",        "Compound Stem",                 "#4f46e5"),
+    "STEM":           ("詞幹",            "Stem",                          "#4f46e5"),
+    "NOM":            ("主格",            "Nominative",                    "#2563eb"),
     "NOM.SG":         ("主格單數",        "Nominative Singular",           "#2563eb"),
     "NOM.SG.M":       ("主格單數(陽)",    "Nominative Singular (m.)",      "#2563eb"),
     "NOM.PL":         ("主格複數",        "Nominative Plural",             "#2563eb"),
@@ -55,31 +64,42 @@ MORPH_META: Dict[str, Tuple[str, str, str]] = {
     "NOM/ACC.PL.F":   ("主/業格複數(陰)", "Nom./Acc. Plural (f.)",         "#0284c7"),
     "NOM/ACC.DU":     ("主/業格雙數",     "Nom./Acc. Dual",                "#0284c7"),
     "NOM/ACC.SG":     ("主/業格單數",     "Nom./Acc. Singular",            "#0284c7"),
+    "ACC":            ("賓格/業格",       "Accusative / Object",           "#0891b2"),
     "ACC.SG":         ("業格單數",        "Accusative Singular",           "#0891b2"),
     "ACC.SG.F":       ("業格單數(陰)",    "Accusative Singular (f.)",      "#0891b2"),
     "ACC.SG/NOM.N":   ("業格單/中性主",   "Acc. Sg. / Neut. Nom.",         "#0891b2"),
     "ACC.PL":         ("業格複數",        "Accusative Plural",             "#0891b2"),
+    "INS":            ("具格",            "Instrumental",                  "#d97706"),
     "INS.SG":         ("具格單數",        "Instrumental Singular",         "#d97706"),
     "INS.SG.F":       ("具格單數(陰)",    "Instrumental Singular (f.)",    "#d97706"),
     "INS.PL":         ("具格複數",        "Instrumental Plural",           "#d97706"),
     "INS.PL.F":       ("具格複數(陰)",    "Instrumental Plural (f.)",      "#d97706"),
     "INS/ABL.PL":     ("具/從格複數",     "Inst./Abl. Plural",             "#d97706"),
     "INS/DAT/ABL.DU": ("具/與/從雙數",    "Inst./Dat./Abl. Dual",          "#d97706"),
+    "COM":            ("共格/連詞",       "Comitative / With",             "#d97706"),
+    "DAT":            ("與格",            "Dative",                        "#059669"),
     "DAT.SG":         ("與格單數",        "Dative Singular",               "#059669"),
     "DAT.SG.F":       ("與格單數(陰)",    "Dative Singular (f.)",          "#059669"),
     "DAT.PL":         ("與格複數",        "Dative Plural",                 "#059669"),
     "DAT/ABL.PL":     ("與/從格複數",     "Dative / Ablative Plural",      "#059669"),
     "DAT/ABL.PL.F":   ("與/從格複數(陰)", "Dat./Abl. Plural (f.)",         "#059669"),
+    "ALL":            ("方向格",          "Allative / Toward",             "#059669"),
+    "BEN":            ("目的/受益格",     "Benefactive / Purposive",       "#059669"),
+    "CAUS":           ("原因格",          "Causal (Because of)",           "#ea580c"),
     "ABL.SG":         ("從格單數",        "Ablative Singular",             "#ea580c"),
+    "ABL.PL":         ("從格複數",        "Ablative Plural",               "#ea580c"),
     "ABL":            ("從格",            "Ablative",                      "#ea580c"),
+    "ABL/SUBJ":       ("主/從格",         "Subject / Ablative",            "#ea580c"),
     "ABL/GEN.SG":     ("從/屬格單數",     "Ablative / Genitive Singular",  "#dc2626"),
     "ABL/GEN.SG.F":   ("從/屬格單數(陰)", "Abl./Gen. Singular (f.)",       "#dc2626"),
+    "GEN":            ("屬格",            "Genitive",                      "#dc2626"),
     "GEN.SG":         ("屬格單數",        "Genitive Singular",             "#dc2626"),
     "GEN.PL":         ("屬格複數",        "Genitive Plural",               "#dc2626"),
     "GEN/ABL.SG":     ("屬/從格單數",     "Genitive / Ablative Singular",  "#dc2626"),
     "GEN/DAT.SG":     ("屬/與格單數",     "Genitive / Dative Singular",    "#dc2626"),
     "GEN/DAT.PL":     ("屬/與格複數",     "Genitive / Dative Plural",      "#dc2626"),
     "GEN/LOC.DU":     ("屬/處格雙數",     "Genitive / Locative Dual",      "#dc2626"),
+    "LOC":            ("處格",            "Locative",                      "#7c3aed"),
     "LOC.SG":         ("處格單數",        "Locative Singular",             "#7c3aed"),
     "LOC.SG.F":       ("處格單數(陰)",    "Locative Singular (f.)",        "#7c3aed"),
     "LOC.SG/ACC.PL":  ("處格單/業格複",   "Loc. Sg. / Acc. Pl.",           "#7c3aed"),
@@ -89,12 +109,35 @@ MORPH_META: Dict[str, Tuple[str, str, str]] = {
     "VOC.SG/DU.F":    ("呼格單/雙(陰)",   "Vocative Sg. / Dual (f.)",      "#db2777"),
     "OBL.SG.F":       ("斜格單數(陰)",    "Oblique Singular (f.)",         "#9333ea"),
     "IND/NOM":        ("不變詞/敬禮詞",   "Indeclinable / Particle",       "#64748b"),
+    "PL":             ("複數助詞",        "Plural Marker",                 "#6366f1"),
+    "PL.V":           ("動詞複數",        "Plural Verb Marker",            "#be123c"),
+    "HON":            ("尊稱詞尾",        "Honorific Suffix",              "#9333ea"),
+    "EMPH":           ("強調助詞",        "Emphatic Particle",             "#64748b"),
+    "POL":            ("禮貌助詞",        "Polite Marker",                 "#64748b"),
+    "CONJ":           ("連詞/從句助詞",   "Conjunction / Clause Linker",   "#0d9488"),
+    "REL":            ("定語/關係助詞",   "Relative / Attributive Marker", "#0d9488"),
+    "NMLZ":           ("名詞化詞尾",      "Nominalizer",                   "#4f46e5"),
     "GER/ABS":        ("連續體/動副詞",   "Gerund / Absolutive",           "#0d9488"),
+    "GER/PASS":       ("應當/被動助詞",   "Gerundive / Passive",           "#0d9488"),
     "ABS":            ("連續體/動副詞",   "Absolutive",                    "#0d9488"),
     "INF":            ("不定式",          "Infinitive",                    "#0d9488"),
+    "POT":            ("能願助詞",        "Potential (Can)",               "#be123c"),
+    "CAUS.V":         ("使役助詞",        "Causative / Optative",          "#be123c"),
+    "PRES.1SG":       ("現在時一單",      "Present 1st Singular",          "#be123c"),
+    "PRES.1PL":       ("現在時一複",      "Present 1st Plural",            "#be123c"),
+    "PRES.2SG":       ("現在時二單",      "Present 2nd Singular",          "#be123c"),
+    "PRES.2PL":       ("現在時二複",      "Present 2nd Plural",            "#be123c"),
     "PRES.3SG":       ("現在時三單",      "Present 3rd Singular",          "#be123c"),
     "PRES.3SG.MID":   ("現在時三單(中)",  "Present 3rd Sg. Middle",        "#be123c"),
     "PRES.3PL":       ("現在時三複",      "Present 3rd Plural",            "#be123c"),
+    "FUT.1SG":        ("未來時一單",      "Future 1st Singular",           "#be123c"),
+    "FUT.3SG":        ("未來時三單",      "Future 3rd Singular",           "#be123c"),
+    "VERB.FIN":       ("動詞結尾",        "Literary Verb Final",           "#be123c"),
+    "VERB.HON":       ("敬語動詞",        "Honorific Verb",                "#be123c"),
+    "VERB.FUT":       ("未來時動詞",      "Future Verb",                   "#be123c"),
+    "VERB.PERF":      ("完成時動詞",      "Perfective Verb",               "#be123c"),
+    "VERB.PST":       ("過去時助詞",      "Past Auxiliary",                "#be123c"),
+    "VERB.AUX":       ("動詞助詞",        "Verbal Auxiliary",              "#be123c"),
     "INFLECTED":      ("變格形",          "Inflected Form",                "#6366f1"),
     "OOV":            ("未收錄",          "Unlisted / OOV",                "#94a3b8"),
 }
@@ -653,6 +696,162 @@ class IndicAnalyzer:
                 continue
         return False
 
+    def _is_known_myanmar_stem(self, cand_my: str, lang: str = "pali") -> bool:
+        if self._has_direct_script_entry(cand_my, lang=lang):
+            return True
+        if not has_burmese_orthography(cand_my):
+            cand_iast = norm_iast(transliterate_indic(cand_my, "burmese").iast)
+            if cand_iast and cand_iast in self.splitter.stems:
+                return True
+        return False
+
+    def _make_burmese_particle_comp(self, part: BurmeseParticle) -> dict:
+        case_zh, case_en, color = morph_display(part.tag, is_compound=False)
+        entry = {
+            "shard": "pali",
+            "bucket": "myanmar",
+            "dict": "Burmese Grammar · 緬文語法助詞",
+            "headword": part.form,
+            "plain_text": f"[{part.tag}] {part.zh} — {part.en} ({part.note})",
+        }
+        return {
+            "original": part.form,
+            "surface": part.form,
+            "lemma": part.form,
+            "iast": part.form,
+            "hk": part.form,
+            "ipa": "",
+            "tag": part.tag,
+            "case_zh": case_zh,
+            "case_en": case_en,
+            "color": color,
+            "morph_note": part.note,
+            "sandhi_after": "",
+            "stem_candidates": [part.form],
+            "tibetan_equivalents": [],
+            "sanskrit_cognates": [],
+            "gloss_zh": part.zh,
+            "gloss_en": part.en,
+            "hits": 1,
+            "has_reference": True,
+            "_raw_entries": [entry],
+        }
+
+    def _enrich_burmese_stem(self, stem_my: str, lang: str) -> dict:
+        stem_tr = transliterate_indic(stem_my, "burmese")
+        stem_iast = norm_iast(stem_tr.iast)
+        # Only query IAST alongside raw Myanmar if the stem looks like a real Pāli word (>=3 chars, no Burmese-only marks)
+        query_iast = stem_iast if (not has_burmese_orthography(stem_my) and len(stem_iast) >= 3) else ""
+        entries = list(self._query_raw_entries(query_iast, lang=lang, limit=20, raw_script=stem_my))
+        tag = "STEM" if entries else "OOV"
+        case_zh, case_en, color = morph_display(tag, is_compound=False)
+        zh = extract_zh_gloss(entries, fallback_label=stem_my)
+        en = extract_en_gloss(entries, fallback_label=stem_my, lang=lang)
+        bo = extract_tibetan_equivalents(entries)
+        skt = extract_sanskrit_cognates(entries) if lang == "pali" else []
+        return {
+            "original": stem_my,
+            "surface": stem_my,
+            "lemma": stem_my,
+            "iast": stem_iast or stem_my,
+            "hk": iast_to_hk(stem_iast, is_pali=True) if stem_iast else stem_my,
+            "ipa": iast_to_ipa(stem_iast) if stem_iast else "",
+            "tag": tag,
+            "case_zh": case_zh,
+            "case_en": case_en,
+            "color": color,
+            "morph_note": "Burmese/Pāli stem" if entries else "Burmese stem (unlisted)",
+            "sandhi_after": "",
+            "stem_candidates": [stem_my] + ([stem_iast] if query_iast and query_iast != stem_my else []),
+            "tibetan_equivalents": bo,
+            "sanskrit_cognates": skt,
+            "gloss_zh": zh,
+            "gloss_en": en,
+            "hits": len(entries),
+            "has_reference": len(entries) > 0,
+            "_raw_entries": entries,
+        }
+
+    def _resolve_word_components(
+        self,
+        clean_iast: str,
+        raw_script: str,
+        lang: str,
+    ) -> Tuple[SplitResult, List[dict], Optional[str]]:
+        """
+        Resolve a token into `(SplitResult, enriched_components, burmese_override_tag)`.
+        Handles Burmese grammatical postposition/suffix splitting (e.g. မြတ်စွာဘုရားကို -> မြတ်စွာဘုရား + ကို)
+        while preserving pure Pāli & Sanskrit analysis completely intact.
+        """
+        if raw_script and MYANMAR_RE.search(raw_script):
+            raw_clean = clean_myanmar_token(raw_script)
+
+            # 1. Direct standalone Burmese grammatical particle (e.g. user clicked chip `ကို`)
+            standalone_part = get_burmese_particle(raw_clean)
+            if standalone_part and (has_burmese_orthography(raw_clean) or clean_iast not in self.splitter.stems):
+                pcomp = self._make_burmese_particle_comp(standalone_part)
+                # Also attach any dictionary entries for this Myanmar form
+                extra = list(self._query_raw_entries("", lang=lang, limit=10, raw_script=raw_clean))
+                if extra:
+                    pcomp["_raw_entries"].extend(extra)
+                    pcomp["hits"] = len(pcomp["_raw_entries"])
+                sr = SplitResult(
+                    original_iast=raw_clean,
+                    is_split=False,
+                    components=[SplitComponent(surface=raw_clean, lemma=raw_clean, morph_tag=standalone_part.tag, morph_note=standalone_part.note)],
+                    sandhi_notes=[],
+                    display_hyphenated=raw_clean,
+                )
+                return sr, [pcomp], standalone_part.tag
+
+            # 2. Check if Burmese postposition/suffix peeling applies:
+            #    - Always try when word has Burmese-only orthography (unless whole word is already a known headword)
+            #    - Also try on Pāli+Burmese hybrids (e.g. ဓမ္မကို) when Pāli splitter did not find an unsplit word
+            try_burmese = has_burmese_orthography(raw_clean) and not self._has_direct_script_entry(raw_clean, lang=lang)
+            pali_pre_res: Optional[SplitResult] = None
+            if not try_burmese and not self._has_direct_script_entry(raw_clean, lang=lang):
+                pali_pre_res = self.splitter.split_word(clean_iast, lang=lang)
+                if pali_pre_res.is_split or (pali_pre_res.components and pali_pre_res.components[0].morph_tag == "OOV"):
+                    try_burmese = True
+
+            if try_burmese:
+                bm = split_burmese_word(
+                    raw_clean,
+                    is_known_stem=lambda cand: self._is_known_myanmar_stem(cand, lang=lang),
+                )
+                if bm:
+                    stem_my, particles, combined_tag = bm
+                    stem_comp = self._enrich_burmese_stem(stem_my, lang=lang)
+                    part_comps = [self._make_burmese_particle_comp(p) for p in particles]
+                    all_comps = [stem_comp] + part_comps
+                    disp = "-".join([stem_my] + [p.form for p in particles])
+                    note = f"{stem_my} + {' + '.join(f'{p.form}({p.tag})' for p in particles)} (Burmese grammar)"
+                    sr = SplitResult(
+                        original_iast=disp,
+                        is_split=True,
+                        components=[
+                            SplitComponent(surface=c["surface"], lemma=c["lemma"], morph_tag=c["tag"], morph_note=c["morph_note"])
+                            for c in all_comps
+                        ],
+                        sandhi_notes=[note],
+                        display_hyphenated=disp,
+                    )
+                    return sr, all_comps, combined_tag
+
+            if pali_pre_res is not None:
+                comps = [
+                    self._enrich_component(c, lang=lang, raw_script=raw_script if not pali_pre_res.is_split else "")
+                    for c in pali_pre_res.components
+                ]
+                return pali_pre_res, comps, None
+
+        split_res = self._split_or_native(clean_iast, raw_script, lang=lang)
+        comps = [
+            self._enrich_component(c, lang=lang, raw_script=raw_script if not split_res.is_split else "")
+            for c in split_res.components
+        ]
+        return split_res, comps, None
+
     def _split_or_native(self, clean_iast: str, raw_script: str, lang: str) -> SplitResult:
         # If user entered a native Thai/Burmese headword (e.g. นิพพาน, นิพฺพาน, နိဗ္ဗာန်, ပညာ)
         # that is NOT a direct IAST stem but IS an exact dictionary headword in its native script,
@@ -679,11 +878,7 @@ class IndicAnalyzer:
         raw_script = term if THAI_OR_MYANMAR_RE.search(term or "") else ""
 
         verified = self._get_verified(clean_iast)
-        split_res: SplitResult = self._split_or_native(clean_iast, raw_script, lang=lang)
-        comps = [
-            self._enrich_component(c, lang=lang, raw_script=raw_script if not split_res.is_split else "")
-            for c in split_res.components
-        ]
+        split_res, comps, bm_tag = self._resolve_word_components(clean_iast, raw_script, lang=lang)
 
         buckets: Dict[str, List[dict]] = {
             "zh_multi": [],
@@ -744,7 +939,7 @@ class IndicAnalyzer:
                 50,
             )
         )
-        my_prio = ("u hote sein (pāli", "u hote sein (burmese", "pāli-myanmar", "ornagai")
+        my_prio = ("u hote sein (pāli", "u hote sein (burmese", "burmese grammar", "pāli-myanmar", "ornagai")
         buckets["myanmar"].sort(
             key=lambda item: next(
                 (idx for idx, k in enumerate(my_prio) if k in (item["dict"] or "").lower()),
@@ -752,7 +947,17 @@ class IndicAnalyzer:
             )
         )
 
-        if split_res.is_split:
+        if bm_tag and split_res.is_split and comps:
+            tag = bm_tag
+            case_zh, case_en, _ = morph_display(tag, is_compound=False)
+            stem_c = comps[0]
+            part_tags = " + ".join(f"{c['surface']}({c['tag']})" for c in comps[1:])
+            stem_zh = stem_c["gloss_zh"] if (stem_c["gloss_zh"] and not stem_c["gloss_zh"].startswith("[")) else ""
+            best_zh = f"{stem_zh}（{case_zh}）" if stem_zh else f"{stem_c['surface']}（{case_zh}）"
+            stem_en = _short_en_gloss(stem_c["gloss_en"], 64) or f"[{stem_c['surface']}]"
+            best_en = f"{stem_en} [{tag}]"
+            morph_note = f"{stem_c['surface']} + {part_tags}"
+        elif split_res.is_split:
             final_c = comps[-1]
             tag = f"CMPD/{final_c['tag']}"
             case_zh, case_en, _ = morph_display(tag, is_compound=True)
@@ -783,7 +988,7 @@ class IndicAnalyzer:
         comp_public = [{k: v for k, v in c.items() if k != "_raw_entries"} for c in comps]
 
         return {
-            "query": clean_iast,
+            "query": split_res.display_hyphenated if bm_tag else clean_iast,
             "mode_tab": "indic",
             "lang": lang,
             "verified": verified,
@@ -807,11 +1012,7 @@ class IndicAnalyzer:
         verified = self._get_verified(clean_iast)
         raw_script = orig_tok if THAI_OR_MYANMAR_RE.search(orig_tok or "") else ""
 
-        split_res: SplitResult = self._split_or_native(clean_iast, raw_script, lang=lang)
-        comps = [
-            self._enrich_component(c, lang=lang, raw_script=raw_script if not split_res.is_split else "")
-            for c in split_res.components
-        ]
+        split_res, comps, bm_tag = self._resolve_word_components(clean_iast, raw_script, lang=lang)
         comp_public = [{k: v for k, v in c.items() if k != "_raw_entries"} for c in comps]
 
         if not split_res.is_split and comps:
@@ -824,7 +1025,7 @@ class IndicAnalyzer:
                 "hk": hk,
                 "ipa": ipa,
                 "lemma": c0["lemma"],
-                "display_form": clean_iast,
+                "display_form": c0["surface"] if bm_tag else clean_iast,
                 "tag": c0["tag"],
                 "case_zh": c0["case_zh"],
                 "case_en": c0["case_en"],
@@ -838,6 +1039,40 @@ class IndicAnalyzer:
                 "has_reference": bool(verified) or c0["has_reference"],
                 "is_compound_split": False,
                 "sandhi_notes": [],
+                "components": comp_public,
+            }
+
+        if bm_tag and comps:
+            stem_c = comps[0]
+            tag = bm_tag
+            case_zh, case_en, color = morph_display(tag, is_compound=False)
+            stem_zh = stem_c["gloss_zh"] if (stem_c["gloss_zh"] and not stem_c["gloss_zh"].startswith("[")) else ""
+            combined_zh = (verified or {}).get("gloss_zh") or (
+                f"{stem_zh}（{case_zh}）" if stem_zh else f"{stem_c['surface']}（{case_zh}）"
+            )
+            stem_en = _short_en_gloss(stem_c["gloss_en"], 52) or f"[{stem_c['surface']}]"
+            combined_en = (verified or {}).get("gloss_en") or f"{stem_en} [{tag}]"
+            total_hits = sum(c["hits"] for c in comps)
+            return {
+                "original": orig_tok,
+                "iast": clean_iast,
+                "hk": hk,
+                "ipa": ipa,
+                "lemma": stem_c["lemma"],
+                "display_form": split_res.display_hyphenated,
+                "tag": tag,
+                "case_zh": case_zh,
+                "case_en": case_en,
+                "color": color,
+                "morph_note": "; ".join(split_res.sandhi_notes),
+                "stem_candidates": [c["lemma"] for c in comps],
+                "tibetan_equivalents": stem_c["tibetan_equivalents"][:3],
+                "gloss_zh": combined_zh,
+                "gloss_en": combined_en,
+                "hits": total_hits,
+                "has_reference": bool(verified) or total_hits > 0,
+                "is_compound_split": True,
+                "sandhi_notes": split_res.sandhi_notes,
                 "components": comp_public,
             }
 

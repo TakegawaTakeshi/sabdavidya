@@ -351,7 +351,8 @@
     "expand_links": false,
     "require_html_any": [
       "bpe-sec-pali",
-      "Burmese → English &amp; Pāli · U Hote Sein"
+      "Burmese → English &amp; Pāli · U Hote Sein",
+      "Burmese → English · Ornagai"
     ],
     "priority": 315,
     "enabled": true
